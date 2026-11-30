@@ -177,3 +177,30 @@ describe("IndexedDB daily log repository", () => {
     expect(await repository.list()).toEqual([]);
   });
 });
+
+it("defaults omitted fields to null and preserves empty mood arrays", async () => {
+    const { repository } = createRepository();
+
+    const minimal = await repository.save({
+      date: "2026-10-12",
+    });
+
+    expect(minimal).toEqual({
+      date: "2026-10-12",
+      painLevel: null,
+      moods: [],
+      energy: null,
+      flow: null,
+      notes: null,
+    });
+
+    const clearedMoods = await repository.save({
+      date: "2026-10-12",
+      moods: [],
+      painLevel: 2,
+    });
+
+    expect(clearedMoods.moods).toEqual([]);
+    expect(clearedMoods.painLevel).toBe(2);
+    expect(await repository.getByDate("2026-10-12")).toEqual(clearedMoods);
+  });
