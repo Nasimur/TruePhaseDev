@@ -1,0 +1,182 @@
+{
+  "about": "Aggregate parameters fitted on Kaggle FedCycleData. Contains no individual records.",
+  "policy": {
+    "minCycleDays": 15,
+    "maxCycleDays": 90,
+    "minCycles": 2,
+    "recentCycles": 6,
+    "windowQuantile": 0.8,
+    "confidenceToleranceDays": 2
+  },
+  "selectedMethod": "weighted",
+  "estimators": {
+    "median": {
+      "intercept": 0.0,
+      "weights": {
+        "recent_median": 1.0
+      },
+      "impute": {}
+    },
+    "weighted": {
+      "intercept": 4.2705788929912964,
+      "weights": {
+        "second_last_cycle": 0.04753562920750776,
+        "third_last_cycle": 0.0482757080944379,
+        "recent_mean": 0.7117826876363559,
+        "recent_spread": 0.011194638299584371,
+        "last_period_length": 0.24398344146176554
+      },
+      "impute": {
+        "second_last_cycle": 29.206921944035347,
+        "third_last_cycle": 29.23122238586156,
+        "recent_mean": 29.251399116347567,
+        "recent_spread": 2.2135868425759004,
+        "last_period_length": 5.175257731958763
+      }
+    }
+  },
+  "calibration": {
+    "*|*": {
+      "rows": 1358,
+      "halfWidthDays": 3,
+      "confidence": 0.71
+    },
+    "1-2|*": {
+      "rows": 135,
+      "halfWidthDays": 3,
+      "confidence": 0.708
+    },
+    "1-2|high": {
+      "rows": 18,
+      "halfWidthDays": 6,
+      "confidence": 0.65
+    },
+    "1-2|low": {
+      "rows": 82,
+      "halfWidthDays": 3,
+      "confidence": 0.714
+    },
+    "1-2|medium": {
+      "rows": 35,
+      "halfWidthDays": 3,
+      "confidence": 0.703
+    },
+    "3-5|*": {
+      "rows": 362,
+      "halfWidthDays": 3,
+      "confidence": 0.679
+    },
+    "3-5|high": {
+      "rows": 39,
+      "halfWidthDays": 5,
+      "confidence": 0.39
+    },
+    "3-5|low": {
+      "rows": 198,
+      "halfWidthDays": 3,
+      "confidence": 0.775
+    },
+    "3-5|medium": {
+      "rows": 125,
+      "halfWidthDays": 4,
+      "confidence": 0.614
+    },
+    "6+|*": {
+      "rows": 861,
+      "halfWidthDays": 3,
+      "confidence": 0.722
+    },
+    "6+|high": {
+      "rows": 96,
+      "halfWidthDays": 5,
+      "confidence": 0.429
+    },
+    "6+|low": {
+      "rows": 462,
+      "halfWidthDays": 2,
+      "confidence": 0.823
+    },
+    "6+|medium": {
+      "rows": 303,
+      "halfWidthDays": 4,
+      "confidence": 0.659
+    }
+  },
+  "evaluation": {
+    "samples": 1358,
+    "people": 135,
+    "folds": 5,
+    "maeDays": {
+      "weighted": 2.095,
+      "recent_mean": 2.141,
+      "recent_median": 2.166,
+      "last_cycle": 2.772,
+      "constant_28": 2.807
+    },
+    "maeDaysByHistoryBand": {
+      "1-2": {
+        "constant_28": 2.978,
+        "last_cycle": 2.807,
+        "recent_mean": 2.333,
+        "recent_median": 2.333,
+        "weighted": 2.222
+      },
+      "3-5": {
+        "constant_28": 2.967,
+        "last_cycle": 2.79,
+        "recent_mean": 2.26,
+        "recent_median": 2.331,
+        "weighted": 2.235
+      },
+      "6+": {
+        "constant_28": 2.713,
+        "last_cycle": 2.76,
+        "recent_mean": 2.062,
+        "recent_median": 2.07,
+        "weighted": 2.016
+      }
+    }
+  },
+  "featureImportance": {
+    "recent_mean": {
+      "description": "Mean of the last 6 cycles",
+      "permutationMaeIncreaseDays": 1.0275,
+      "finalWeight": 0.7118
+    },
+    "last_period_length": {
+      "description": "Days of bleeding in the last completed period",
+      "permutationMaeIncreaseDays": 0.0303,
+      "finalWeight": 0.244
+    },
+    "third_last_cycle": {
+      "description": "Third most recent cycle length",
+      "permutationMaeIncreaseDays": 0.0159,
+      "finalWeight": 0.0483
+    },
+    "second_last_cycle": {
+      "description": "Second most recent cycle length",
+      "permutationMaeIncreaseDays": 0.006,
+      "finalWeight": 0.0475
+    },
+    "recent_median": {
+      "description": "Median of the last 6 cycles",
+      "permutationMaeIncreaseDays": 0.0,
+      "finalWeight": 0.0
+    },
+    "cycles_recorded": {
+      "description": "Number of valid cycles recorded",
+      "permutationMaeIncreaseDays": -0.0004,
+      "finalWeight": 0.0
+    },
+    "last_cycle": {
+      "description": "Most recent cycle length",
+      "permutationMaeIncreaseDays": -0.0005,
+      "finalWeight": 0.0
+    },
+    "recent_spread": {
+      "description": "Standard deviation of recent cycles",
+      "permutationMaeIncreaseDays": -0.0016,
+      "finalWeight": 0.0112
+    }
+  }
+}
