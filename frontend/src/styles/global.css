@@ -930,6 +930,102 @@ h2 {
   color: #9a8b92;
   font-size: 12px;
 }
+.daily-log-card {
+  margin-top: 20px;
+  padding: 25px;
+  border: 1px solid #f0e7e3;
+  border-radius: 18px;
+  background: #fffdfb;
+  box-shadow: 0 6px 24px #69545d08;
+}
+.daily-log-card h2 {
+  margin-bottom: 6px;
+  font-size: 21px;
+}
+.preview-warning {
+  padding: 11px 14px;
+  border-radius: 9px;
+  color: #704b5b;
+  background: #fff3df;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.daily-log-card > form {
+  max-width: 580px;
+}
+.daily-log-card fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.daily-log-card .form-field input,
+.daily-log-card .form-field select,
+.daily-log-card .form-field textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 11px;
+  border: 1px solid #e7dce0;
+  border-radius: 8px;
+  color: #594b53;
+  background: white;
+  font: inherit;
+  font-size: 13px;
+}
+.daily-log-card .form-field textarea {
+  resize: vertical;
+}
+.daily-log-card input:focus-visible,
+.daily-log-card select:focus-visible,
+.daily-log-card textarea:focus-visible {
+  outline: 2px solid #b96788;
+  outline-offset: 1px;
+}
+.daily-log-card .log-options {
+  margin-bottom: 17px;
+}
+.log-options legend {
+  margin-bottom: 9px;
+  color: #5c4c55;
+  font-size: 12px;
+  font-weight: 700;
+}
+.log-option-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.log-option-grid label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #e7dce0;
+  border-radius: 8px;
+  font-size: 12px;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+.log-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.log-actions .primary-button {
+  border: 0;
+  cursor: pointer;
+}
+.clear-button {
+  padding: 10px 14px;
+  border: 1px solid #d8bec9;
+  border-radius: 9px;
+  color: #8e4665;
+  background: white;
+  cursor: pointer;
+}
+.log-actions button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
 @media (max-width: 1050px) {
   .calendar-layout {
     grid-template-columns: 1fr;
@@ -949,6 +1045,7 @@ h2 {
     height: 19px;
   }
   .calendar-card,
+  .daily-log-card,
   .period-form-card,
   .period-list {
     padding: 18px;
