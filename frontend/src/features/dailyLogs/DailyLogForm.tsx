@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Trash2 } from "lucide-react";
 import type { DailyLog, Energy, Flow, Mood } from "../../models/types";
 import { isValidDailyLog } from "../../models/validation";
@@ -15,6 +15,15 @@ const moods: Mood[] = [
 ];
 const energies: Energy[] = ["low", "medium", "high"];
 const flows: Flow[] = ["none", "spotting", "light", "medium", "heavy"];
+
+const validationMessage =
+  "Pain must be a whole number from 0 to 10, and notes must be 500 characters or fewer.";
+const corruptMessage =
+  "This day's saved log can't be read, so editing is locked to avoid overwriting it. Reload the app; if this keeps happening, report it.";
+
+function errorName(error: unknown): string | undefined {
+  return error instanceof Error ? error.name : undefined;
+}
 
 function emptyLog(date: string): DailyLog {
   return {
@@ -41,9 +50,14 @@ export function DailyLogForm({
   const [loadFailed, setLoadFailed] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  // Tracks the date currently shown, so a save or delete that finishes after
+  // the user picks another date doesn't write its result into the new form.
+  const currentDate = useRef(date);
+  currentDate.current = date;
 
   useEffect(() => {
     let active = true;
+    setSaving(false);
     setLoading(true);
     setNotice("");
     setError("");
@@ -56,10 +70,14 @@ export function DailyLogForm({
         setLog(saved ?? emptyLog(date));
         setExists(Boolean(saved));
       })
-      .catch(() => {
+      .catch((loadError: unknown) => {
         if (active) {
           setLoadFailed(true);
-          setError("Unable to load this day's log. Try again after reloading.");
+          setError(
+            errorName(loadError) === "InvalidStoredDailyLogError"
+              ? corruptMessage
+              : "Unable to load this day's log. Try again after reloading.",
+          );
         }
       })
       .finally(() => {
@@ -79,39 +97,61 @@ export function DailyLogForm({
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!isValidDailyLog(log)) {
-      setError(
-        "Pain must be a whole number from 0 to 10, and notes must be 500 characters or fewer.",
-      );
+      setError(validationMessage);
       return;
     }
+    const target = date;
     setSaving(true);
     setError("");
     try {
       // Send all fields so clearing a value writes null or [] rather than
       // accidentally preserving it through the repository's patch behavior.
       const saved = await repository.save({ ...log, moods: [...log.moods] });
+      if (currentDate.current !== target) return;
       setLog(saved);
       setExists(true);
       setNotice("Daily log saved for this date.");
-    } catch {
-      setError("Unable to save this daily log. Please try again.");
+    } catch (saveError) {
+      if (currentDate.current !== target) return;
+      showWriteError(
+        saveError,
+        "Unable to save this daily log. Please try again.",
+      );
     } finally {
-      setSaving(false);
+      if (currentDate.current === target) setSaving(false);
+    }
+  }
+
+  function showWriteError(writeError: unknown, fallback: string) {
+    const name = errorName(writeError);
+    if (name === "InvalidStoredDailyLogError") {
+      setLoadFailed(true);
+      setError(corruptMessage);
+    } else if (name === "DailyLogValidationError") {
+      setError(validationMessage);
+    } else {
+      setError(fallback);
     }
   }
 
   async function remove() {
+    const target = date;
     setSaving(true);
     setError("");
     try {
-      await repository.remove(date);
-      setLog(emptyLog(date));
+      await repository.remove(target);
+      if (currentDate.current !== target) return;
+      setLog(emptyLog(target));
       setExists(false);
       setNotice("Daily log removed for this date.");
-    } catch {
-      setError("Unable to remove this daily log. Please try again.");
+    } catch (removeError) {
+      if (currentDate.current !== target) return;
+      showWriteError(
+        removeError,
+        "Unable to remove this daily log. Please try again.",
+      );
     } finally {
-      setSaving(false);
+      if (currentDate.current === target) setSaving(false);
     }
   }
 

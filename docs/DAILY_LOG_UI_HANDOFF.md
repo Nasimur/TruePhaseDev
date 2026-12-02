@@ -9,6 +9,14 @@ The Phase C form is implemented on `codex/daily-log-ui` against a preview reposi
 - `DailyLogValidationError` indicates invalid input. `InvalidStoredDailyLogError` indicates corrupt stored data and must not be overwritten. The form currently shows a generic save error and blocks editing if loading fails. Confirm whether these error classes and messages remain stable.
 - A daily log has one record per date. The form never calls the period repository. A period on the same date is not changed by saving or deleting a log.
 
+## Status of the proposed contract (December 2, 2026)
+
+- **Day selection, repository methods, full-field saves, one record per date:** implemented as proposed. The form never calls the period repository.
+- **Error classes:** `DailyLogValidationError` and `InvalidStoredDailyLogError` now live in `dailyLogContract.ts` with the same names and messages as `issue-12`, and the preview repository throws them. The form checks `error.name`, not `instanceof`, so it works with either implementation.
+- **Corrupt stored data:** on `InvalidStoredDailyLogError` (load or save) the form locks and explains why, so it can't overwrite the record. On `DailyLogValidationError` it shows the field rules; anything else gets a generic message.
+- **Stale results:** a save or delete that finishes after another date is selected no longer writes into the new date's form.
+- **Still to confirm (Annifa, Jawmis):** the error names and messages stay stable, and `save` keeps patch semantics. Persistence still waits on the Dexie version 2 migration on `issue-12`. See `docs/MERGE_PLAN.md`.
+
 ## Verification on November 30, 2026
 
 Baseline: local copy of `origin/main` at `ee13997`, with Phase C preview changes. `npm run typecheck`, `npm test` (28 passed), and `npm run build` passed. Google Chrome 158.0.8127.88 on macOS 27.0 (Apple silicon) installed the PWA from `http://127.0.0.1:4173/`. After an online visit, a synthetic period record remained after reload in the installed app. With the local server stopped, the calendar opened, showed that record, and let me remove it; removal remained after another offline reload. The synthetic record was cleaned up.
