@@ -16,7 +16,7 @@ Each section below is marked with its status:
 │   React UI (pages, calendar, forms)                             │
 │        │                         │                              │
 │        ▼                         ▼                              │
-│   Repositories              Prediction engine (planned)         │
+│   Repositories              Prediction engine (feature branch)  │
 │   (validated CRUD)          pure TypeScript, no I/O             │
 │        │                                                        │
 │        ▼                                                        │
@@ -69,9 +69,9 @@ See [DATA_MODEL.md](DATA_MODEL.md) for fields, keys and migration rules.
 - It never reads or writes IndexedDB.
 - It is registered only in production builds (`import.meta.env.PROD`). `npm run dev` never registers it.
 
-### Prediction engine (planned, Phase D)
+### Prediction engine (implemented on feature branch, Phase D)
 
-This will be a pure TypeScript module. It takes validated `PeriodRecord[]` and returns an estimate, or an "insufficient data" result. It must not import React or read IndexedDB itself. The UI loads the history through the repository and passes it in. See [PREDICTIONS.md](PREDICTIONS.md).
+`frontend/src/features/predictions/predictNextPeriod.ts` is a pure TypeScript module. It takes validated `PeriodRecord[]` plus the local date and returns an estimate with a calibrated date range and confidence, or an "insufficient data" result. It does not import React or read IndexedDB itself. The calendar loads history through the repository, passes it to the engine, and displays the estimated start window separately from recorded periods. See [PREDICTIONS.md](PREDICTIONS.md).
 
 ## Data flow
 

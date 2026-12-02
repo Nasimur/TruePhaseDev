@@ -1,6 +1,6 @@
 # Predictions
 
-> **Status:** planned (Phase D). There is **no prediction feature on `main` yet**. This document sets out the agreed approach and records the research findings so far, so the browser engine can be built against a clear spec.
+> **Status:** implemented on `feat/daily-log-ui` from the `Marcus-algo-2` reference. The browser engine and calendar integration are ready for review but are not on `main` yet.
 
 TruePhase will estimate when the next period is likely to start. The estimate is calculated **in the browser** from the user's own period history and is never sent anywhere (ADR-001 and ADR-003 in [`plan.md`](../plan.md)).
 
@@ -47,16 +47,18 @@ function predictNextPeriod(
 - The same input must always give the same output.
 - It must run offline in every supported browser.
 
-## Baseline algorithm (recommended starting point)
+## Production algorithm
+
+The TypeScript engine in `frontend/src/features/predictions/predictNextPeriod.ts` ports the deterministic inference rules and aggregate model parameters from the Python reference on `Marcus-algo-2`. It does not ship Python, participant records, or make network requests.
 
 1. Sort periods by `startDate`. A **cycle length** is the number of days from one period's start to the next period's start.
 2. Exclude cycle lengths outside a plausible range. The exact limits are still to be agreed; 15–90 days is a candidate. Report how many cycles were excluded.
 3. If there are fewer than *N* valid cycles, return `insufficient-data`. The minimum history *N* is to be agreed; 2–3 is a likely candidate.
-4. **Estimated cycle length:** the median of the most recent *K* valid cycles. Median is preferred over mean because it is less affected by a single unusual cycle.
+4. **Estimated cycle length:** a small non-negative weighted model combines the recent mean, recent spread, second- and third-most-recent cycle, and latest completed period length. The result is clamped to 15–90 days. The weights were selected only after comparison with constant, last-cycle, mean, and median baselines.
 5. **Next start date:** the most recent period's start date plus the estimated cycle length. If that date is already in the past, report the estimate as overdue instead of moving it forward without saying so.
-6. **Uncertainty:** use the spread of recent cycle lengths (for example, the range or the interquartile range), shown as an earliest-to-latest window.
+6. **Uncertainty:** a calibration table selects a start-date window using the amount of history and recent variability. Small calibration groups fall back to broader groups.
 
-**Open decisions for the team:** *N*, *K*, the exclusion limits, the method for the uncertainty range, and how an ongoing period (`endDate: null`) affects the result.
+The current policy uses at least 2 valid cycles, the latest 6 valid cycles, and a 15–90 day plausible range. An ongoing latest period is accepted; an ongoing period earlier in the history is treated as inconsistent data.
 
 ## Research findings so far
 
