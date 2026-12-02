@@ -1,0 +1,13 @@
+{
+  "today": "2026-12-02",
+  "history": [
+    { "id": "s1", "startDate": "2026-03-02", "endDate": "2026-03-06" },
+    { "id": "s2", "startDate": "2026-03-31", "endDate": "2026-04-04" },
+    { "id": "s3", "startDate": "2026-04-27", "endDate": "2026-05-02" },
+    { "id": "s4", "startDate": "2026-05-27", "endDate": "2026-05-31" },
+    { "id": "s5", "startDate": "2026-08-29", "endDate": "2026-09-02" },
+    { "id": "s6", "startDate": "2026-09-27", "endDate": "2026-10-01" },
+    { "id": "s7", "startDate": "2026-10-25", "endDate": "2026-10-30" },
+    { "id": "s8", "startDate": "2026-11-23", "endDate": null }
+  ]
+}

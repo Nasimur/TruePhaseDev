@@ -7,6 +7,8 @@ import {
   Trash2,
 } from "lucide-react";
 import type { PeriodRecord } from "../models/types";
+import { DailyLogForm } from "../features/dailyLogs/DailyLogForm";
+import { previewDailyLogRepository } from "../features/dailyLogs/dailyLogContract";
 import {
   dateKey,
   displayDate,
@@ -42,6 +44,7 @@ export function CalendarPage({
 }) {
   const today = localTodayKey();
   const [month, setMonth] = useState(() => monthForKey(today));
+  const [selectedDate, setSelectedDate] = useState(today);
   const [periods, setPeriods] = useState<PeriodRecord[]>([]);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [errors, setErrors] = useState<PeriodFormErrors>({});
@@ -86,6 +89,7 @@ export function CalendarPage({
   }
 
   function selectDate(key: string) {
+    setSelectedDate(key);
     const record = coveringPeriod(key, periods, today);
     if (record) editPeriod(record);
     else {
@@ -171,7 +175,7 @@ export function CalendarPage({
           <p className="eyebrow">YOUR CALENDAR</p>
           <h1>Keep your cycle in view</h1>
           <p className="page-subtitle">
-            Explore the month and add or edit period dates.
+            Explore the month, manage period dates, and preview a daily log.
           </p>
         </div>
         <button
@@ -236,7 +240,7 @@ export function CalendarPage({
               const key = dateKey(date);
               const record = coveringPeriod(key, periods, today);
               const outside = date.getUTCMonth() !== month.getUTCMonth();
-              const selected = key === form.startDate;
+              const selected = key === selectedDate;
               const fullLabel = new Intl.DateTimeFormat("en-US", {
                 weekday: "long",
                 month: "long",
@@ -354,6 +358,11 @@ export function CalendarPage({
           </p>
         </section>
       </div>
+
+      <DailyLogForm
+        date={selectedDate}
+        repository={previewDailyLogRepository}
+      />
 
       <section className="period-list" aria-labelledby="period-list-title">
         <div className="period-list-heading">

@@ -1,0 +1,9 @@
+{
+  "today": "2026-11-10",
+  "history": [
+    { "id": "a1", "startDate": "2026-08-03", "endDate": "2026-08-07" },
+    { "id": "b2", "startDate": "2026-08-31", "endDate": "2026-09-04" },
+    { "id": "c3", "startDate": "2026-09-29", "endDate": "2026-10-03" },
+    { "id": "d4", "startDate": "2026-10-27", "endDate": null }
+  ]
+}
