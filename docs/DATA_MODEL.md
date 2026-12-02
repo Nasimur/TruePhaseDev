@@ -32,7 +32,7 @@ interface PeriodRecord {
 - Primary key: `id`, which must be unique.
 - Index: `startDate`. `list()` returns records sorted by `startDate`.
 
-## `DailyLog` (type on `main`, storage planned in Phase B)
+## `DailyLog`
 
 ```ts
 type Flow   = "none" | "spotting" | "light" | "medium" | "heavy";
@@ -58,7 +58,13 @@ interface DailyLog {
 - `energy` and `flow` are `null` or one of the listed values.
 - `notes` is `null` or a string of up to 500 characters.
 
-**Planned store:** `dailyLogs`, with **`date` as the primary key**, so there is exactly one log per day and saving an existing date updates that log. The repository API (`get(date)`, `list(range)`, `save(log)`, `remove(date)`) and whether `save` replaces the whole record or patches it will be agreed between the storage owner (Annifa) and the UI owner (Jawmis) before the form is built.
+**Store:** `dailyLogs`, Dexie schema `"&date"` (added in schema version 2)
+
+- Primary key: `date`, so there is exactly one log per day and saving an existing date updates that log.
+- Repository (`features/periods/dailyLogRepository.ts`): `getByDate(date)`, `list()` (sorted by date), `save(input)` and `remove(date)`.
+- `save` **patches**: omitted fields keep their stored value, `null` clears a scalar field and `[]` clears moods. The merge runs inside a read-write transaction.
+- Errors: `DailyLogValidationError` for invalid input (nothing is written), `InvalidStoredDailyLogError` when a stored record fails validation (it is never overwritten). The daily log form depends on these `name` values; coordinate any change with the UI owner.
+- A daily log is independent of periods. Saving or removing one never changes a period on the same date.
 
 **Data minimization:** don't add fields to `DailyLog` without a clear user benefit, a schema review and a privacy assessment (ADR-004 in [`plan.md`](../plan.md)). In particular, profile fields used only by the research model, such as BMI or pregnancy history, are out of scope.
 
@@ -66,14 +72,14 @@ interface DailyLog {
 
 | Dexie version | Stores | Status |
 | --- | --- | --- |
-| 1 | `periods: "&id,startDate"` | On `main` |
-| 2 | `periods: "&id,startDate"`, `dailyLogs: "&date"` | Planned (Phase B) |
+| 1 | `periods: "&id,startDate"` | Released; kept unchanged |
+| 2 | `periods: "&id,startDate"`, `dailyLogs: "&date"` | Current |
 
 **Rules for schema changes:**
 
 1. **Never edit an existing `version(n)` block.** Always add `version(n + 1)`. Dexie carries forward any store you don't redefine.
 2. **Moving from v1 to v2 only adds a store.** Existing `periods` records must survive unchanged. If a migration also needs to transform data, use an `.upgrade(tx => …)` callback and test it.
-3. **Test upgrades:** create a v1 database with `fake-indexeddb`, add periods, open it with the v2 class, and check that the periods are still there and `dailyLogs` works.
+3. **Test upgrades:** create a v1 database with `fake-indexeddb`, add periods, open it with the v2 class, and check that the periods are still there and `dailyLogs` works. `periodDatabase.test.ts` does this for v1 → v2. Opening a fresh v2 database is not a migration test.
 4. **Don't downgrade.** Opening a database with an older schema than the one stored fails. Releases must only move the version forward.
 
 > Browser DevTools show the IndexedDB version as Dexie's version × 10 (for example, version 1 appears as `10`). This is normal Dexie behaviour.

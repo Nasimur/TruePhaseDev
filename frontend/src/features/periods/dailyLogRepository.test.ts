@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { DailyLog } from "../../models/types";
 import { PeriodDatabase } from "./periodDatabase";
+import { createIndexedDbPeriodRepository } from "./periodRepository";
 import {
   createIndexedDbDailyLogRepository,
   DailyLogValidationError,
@@ -109,6 +110,82 @@ describe("IndexedDB daily log repository", () => {
     });
     expect(await database.dailyLogs.count()).toBe(1);
     expect(await repository.list()).toEqual([updated]);
+  });
+
+  it("clears scalar fields with null and moods with an empty array", async () => {
+    const { repository } = createRepository();
+    await repository.save({
+      date: "2026-10-12",
+      painLevel: 5,
+      moods: ["calm", "happy"],
+      energy: "medium",
+      flow: "light",
+      notes: "Morning entry",
+    });
+
+    const cleared = await repository.save({
+      date: "2026-10-12",
+      painLevel: null,
+      moods: [],
+      energy: null,
+      flow: null,
+      notes: null,
+    });
+
+    expect(cleared).toEqual({
+      date: "2026-10-12",
+      painLevel: null,
+      moods: [],
+      energy: null,
+      flow: null,
+      notes: null,
+    });
+    expect(await repository.getByDate("2026-10-12")).toEqual(cleared);
+  });
+
+  it("rejects invalid edits without changing the existing log", async () => {
+    const { repository } = createRepository();
+    const original = await repository.save({
+      date: "2026-10-12",
+      painLevel: 3,
+      moods: ["calm"],
+    });
+
+    await expect(
+      repository.save({
+        date: "2026-10-12",
+        moods: ["ecstatic" as DailyLog["moods"][number]],
+      }),
+    ).rejects.toBeInstanceOf(DailyLogValidationError);
+    await expect(
+      repository.save({ date: "2026-10-12", moods: ["calm", "calm"] }),
+    ).rejects.toBeInstanceOf(DailyLogValidationError);
+    await expect(
+      repository.save({ date: "2026-10-12", painLevel: 2.5 }),
+    ).rejects.toBeInstanceOf(DailyLogValidationError);
+    await expect(repository.getByDate("2026-13-01")).rejects.toBeInstanceOf(
+      DailyLogValidationError,
+    );
+
+    expect(await repository.list()).toEqual([original]);
+  });
+
+  it("leaves a period on the same date unchanged when saving or removing a log", async () => {
+    const { database, repository } = createRepository();
+    const periods = createIndexedDbPeriodRepository(database);
+    const period = {
+      id: "period-1",
+      startDate: "2026-10-10",
+      endDate: "2026-10-14",
+    };
+    await periods.save(period);
+
+    await repository.save({ date: "2026-10-12", flow: "heavy" });
+    expect(await periods.list()).toEqual([period]);
+
+    await repository.remove("2026-10-12");
+    expect(await periods.list()).toEqual([period]);
+    expect(await repository.list()).toEqual([]);
   });
 
   it("merges concurrent partial edits atomically", async () => {

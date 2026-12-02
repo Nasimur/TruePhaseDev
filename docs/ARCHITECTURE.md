@@ -50,17 +50,16 @@ Pages depend on repository **interfaces**, not on Dexie directly. For example, `
 
 > **Known duplication:** period-record validation exists in both `models/validation.ts` and `features/periods/periodValidation.ts`. Phase B of the plan will reconcile them into one path. See [DATA_MODEL.md](DATA_MODEL.md#validation).
 
-### Persistence: Dexie over IndexedDB (on `main`)
+### Persistence: Dexie over IndexedDB
 
-### Persistence: Dexie over IndexedDB (in review)
-
-- `frontend/src/features/periods/periodDatabase.ts` defines the Dexie database `TruePhase` with two stores: `periods` (`&id,startDate`) and `dailyLogs` (`&date`).
+- `frontend/src/features/periods/periodDatabase.ts` defines the Dexie database `TruePhase` at **schema version 2**. Version 1 (unchanged, as released) has `periods` (`&id,startDate`). Version 2 adds `dailyLogs` (`&date`). Existing installs upgrade from 1 to 2 when the app opens, keeping all periods.
 - `frontend/src/features/periods/periodRepository.ts` defines the `PeriodRepository` interface (`list`, `save`, `remove`) and its IndexedDB implementation.
   - `save` validates the record, then checks for overlaps **inside a read-write transaction**, so two saves can't race past the overlap check.
   - `list` and `save` refuse to continue if stored data fails validation (`InvalidStoredPeriodError`), rather than silently overwriting it.
 - `frontend/src/features/periods/dailyLogRepository.ts` defines `DailyLogRepository` (`list`, `getByDate`, `save`, `remove`) and its IndexedDB implementation.
   - `save` runs inside a read-write transaction (`"rw"`) to merge partial updates into any existing record for that `date`, preserving untouched fields without creating duplicate entries.
   - `list`, `getByDate`, and `save` fail closed (`InvalidStoredDailyLogError`) if stored data is malformed.
+- `periodDatabase.test.ts` reproduces a real upgrade: it creates a database with a separate version 1 class, adds periods, reopens it with `PeriodDatabase`, and checks that the periods, the `startDate` index and period validation are intact and `dailyLogs` works.
 - Automated persistence tests (`periodRepository.test.ts` and `dailyLogRepository.test.ts`) verify CRUD operations, date uniqueness, partial-edit merging, validation rejection, and persistence across database reconnections using synthetic test records (`fake-indexeddb`).
 
 #### Browser storage limitations

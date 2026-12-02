@@ -13,18 +13,18 @@
 
 ## Status at a glance
 
-| Step                                           | Owner            | Status                            |
-| ---------------------------------------------- | ---------------- | --------------------------------- |
-| 1. Review `Marcus-algo-2`                      | Claude           | Done                              |
-| 2. Review `codex/daily-log-ui`                 | Claude           | Done                              |
-| 3. Merge both into a working branch            | Claude           | Done                              |
-| 4. Apply handoff contract changes              | Claude           | Done                              |
-| 5. Push branch and open PR                     | Claude / Nasimur | Branch pushed; PR to open         |
-| 6. Run frontend checks                         | Claude           | Done (typecheck, 30 tests, build) |
-| 7. Fix schema version on `issue-12`            | Annifa           | To do (**blocks persistence**)    |
-| 8. Confirm repository error names and messages | Annifa, Jawmis   | To do                             |
-| 9. Swap preview repository for IndexedDB       | Annifa or Jawmis | To do, after 7 and 8              |
-| 10. Integration QA                             | Team             | To do                             |
+| Step                                           | Owner            | Status                               |
+| ---------------------------------------------- | ---------------- | ------------------------------------ |
+| 1. Review `Marcus-algo-2`                      | Claude           | Done                                 |
+| 2. Review `codex/daily-log-ui`                 | Claude           | Done                                 |
+| 3. Merge both into a working branch            | Claude           | Done                                 |
+| 4. Apply handoff contract changes              | Claude           | Done                                 |
+| 5. Push branch and open PR                     | Claude / Nasimur | Branch pushed; PR to open            |
+| 6. Run frontend checks                         | Claude           | Done (typecheck, 30 tests, build)    |
+| 7. Fix schema version on `issue-12`            | Annifa           | Done on `schema-fix`; awaiting merge |
+| 8. Confirm repository error names and messages | Annifa, Jawmis   | To do                                |
+| 9. Swap preview repository for IndexedDB       | Annifa or Jawmis | To do, after 7 and 8                 |
+| 10. Integration QA                             | Team             | To do                                |
 
 ## Branches involved
 
@@ -98,6 +98,8 @@ Run from `frontend/` on the merged branch:
 The predictor examples and the empty-history case were also re-run and match step 1.
 
 ### 7. Fix the schema version on `issue-12` (Annifa): blocking
+
+> Done on branch `schema-fix`; see [SCHEMA_MIGRATION_PLAN.md](SCHEMA_MIGRATION_PLAN.md). The checklist below is kept for reference until it merges.
 
 `periodDatabase.ts` on `issue-12` adds `dailyLogs: "&date"` inside `this.version(1)`. Existing installs already have version 1, so they may not get the new store.
 
