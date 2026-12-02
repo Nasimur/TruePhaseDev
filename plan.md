@@ -114,13 +114,13 @@ The team should keep feature PRs small and request at least one peer review befo
 - [ ] Report MAE and uncertainty limitations; do not judge an algorithm only by a tiny change in aggregate MAE.
 
 **D2 — Production engine**
-- [ ] Define a **pure TypeScript interface** accepting validated historical `PeriodRecord[]` and returning a predicted start date or an insufficient-data result, an estimated cycle length, and an uncertainty descriptor.
-- [ ] Start with an explainable median/mean baseline; ensure it does not read directly from IndexedDB or import React.
-- [ ] Define a clear minimum-history policy and behavior when ongoing periods or inconsistent records exist.
-- [ ] Add fixed-input TypeScript tests whose expected outputs match the Python research reference cases.
-- [ ] Compute the estimate locally; never send cycle history to a prediction API.
-- [ ] Add a predicted-period indicator in the calendar that is visually distinct from recorded periods and labeled as an estimate.
-- [ ] Explain that predictions are not suitable as contraception or medical diagnosis.
+- [x] Define a **pure TypeScript interface** accepting validated historical `PeriodRecord[]` and returning a predicted start date or an insufficient-data result, an estimated cycle length, and an uncertainty descriptor. *(Implemented on `feat/daily-log-ui`; pending review/merge.)*
+- [x] Port the explainable weighted model selected on `Marcus-algo-2`; it does not read directly from IndexedDB or import React. *(Pending review/merge.)*
+- [x] Define a clear minimum-history policy and behavior when ongoing periods or inconsistent records exist. *(Pending review/merge.)*
+- [x] Add fixed-input TypeScript tests whose expected outputs match the Python research reference cases. *(Pending review/merge.)*
+- [x] Compute the estimate locally; never send cycle history to a prediction API. *(Pending review/merge.)*
+- [x] Add a predicted-period indicator in the calendar that is visually distinct from recorded periods and labeled as an estimate. *(Pending review/merge.)*
+- [x] Explain that predictions are not suitable as contraception or medical diagnosis. *(Pending review/merge.)*
 
 **Acceptance criteria:** Browser works offline and returns reproducible estimates from local period history; users can distinguish recorded from predicted dates; appropriate uncertainty and insufficient-data states are shown.
 

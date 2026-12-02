@@ -1,9 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   Plus,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import type { PeriodRecord } from "../models/types";
@@ -26,6 +27,7 @@ import {
   validatePeriod,
   type PeriodFormErrors,
 } from "../features/periods/periodValidation";
+import { predictNextPeriod } from "../features/predictions/predictNextPeriod";
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const emptyForm = { id: null as string | null, startDate: "", endDate: "" };
@@ -51,6 +53,10 @@ export function CalendarPage({
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const prediction = useMemo(
+    () => predictNextPeriod(periods, today),
+    [periods, today],
+  );
 
   useEffect(() => {
     let active = true;
@@ -196,6 +202,46 @@ export function CalendarPage({
         </span>
       </div>
 
+      {!loading && (
+        <section className="prediction-card" aria-labelledby="prediction-title">
+          <span className="prediction-icon" aria-hidden="true">
+            <Sparkles size={21} />
+          </span>
+          <div className="prediction-copy">
+            <p className="calendar-caption">NEXT PERIOD ESTIMATE</p>
+            {prediction.kind === "estimate" ? (
+              <>
+                <h2 id="prediction-title">
+                  {prediction.overdue
+                    ? `Estimated for ${displayDate(prediction.nextStartDate)}`
+                    : `${displayDate(prediction.uncertainty.earliestStartDate)}–${displayDate(prediction.uncertainty.latestStartDate)}`}
+                </h2>
+                <p>
+                  Most likely on {displayDate(prediction.nextStartDate)} ·{" "}
+                  {prediction.confidence.level} confidence · based on{" "}
+                  {prediction.cyclesUsed} recent cycles
+                  {prediction.overdue ? ". This estimate is now overdue." : "."}
+                </p>
+              </>
+            ) : (
+              <>
+                <h2 id="prediction-title">Keep tracking to see an estimate</h2>
+                <p>
+                  {prediction.reason === "inconsistent-records"
+                    ? "Your saved history needs attention before an estimate can be calculated."
+                    : prediction.reason === "ongoing-only"
+                      ? "Add two more period starts to calculate your first estimate."
+                      : `Add ${prediction.cyclesNeeded ?? 2} more cycle${prediction.cyclesNeeded === 1 ? "" : "s"} to calculate a date range.`}
+                </p>
+              </>
+            )}
+          </div>
+          <p className="prediction-disclaimer">
+            Estimate only—not for contraception or medical diagnosis.
+          </p>
+        </section>
+      )}
+
       <div className="calendar-layout">
         <section className="calendar-card" aria-label="Period calendar">
           <div className="calendar-toolbar">
@@ -239,6 +285,13 @@ export function CalendarPage({
             {monthDates(month).map((date) => {
               const key = dateKey(date);
               const record = coveringPeriod(key, periods, today);
+              const estimated =
+                prediction.kind === "estimate" &&
+                key >= prediction.uncertainty.earliestStartDate &&
+                key <= prediction.uncertainty.latestStartDate;
+              const estimatedStart =
+                prediction.kind === "estimate" &&
+                key === prediction.nextStartDate;
               const outside = date.getUTCMonth() !== month.getUTCMonth();
               const selected = key === selectedDate;
               const fullLabel = new Intl.DateTimeFormat("en-US", {
@@ -253,9 +306,9 @@ export function CalendarPage({
                   key={key}
                   type="button"
                   role="gridcell"
-                  aria-label={`${fullLabel}${record ? ", recorded period" : ""}`}
+                  aria-label={`${fullLabel}${record ? ", recorded period" : estimatedStart ? ", most likely estimated period start" : estimated ? ", within estimated period start range" : ""}`}
                   aria-selected={selected}
-                  className={`calendar-day${outside ? " outside" : ""}${record ? " recorded" : ""}${key === today ? " today" : ""}${selected ? " selected" : ""}`}
+                  className={`calendar-day${outside ? " outside" : ""}${estimated && !record ? " estimated" : ""}${estimatedStart && !record ? " estimated-start" : ""}${record ? " recorded" : ""}${key === today ? " today" : ""}${selected ? " selected" : ""}`}
                   onClick={() => selectDate(key)}
                 >
                   <span>{date.getUTCDate()}</span>
@@ -266,6 +319,11 @@ export function CalendarPage({
           </div>
           <div className="calendar-legend">
             <span className="legend-dot" /> Recorded period{" "}
+            {prediction.kind === "estimate" && (
+              <>
+                <span className="legend-estimated" /> Estimated range{" "}
+              </>
+            )}
             <span className="legend-today" /> Today
           </div>
         </section>
