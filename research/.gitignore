@@ -1,0 +1,8 @@
+# The Kaggle cycle data is real participant data with an unclear license: keep it local.
+data/raw/*
+!data/raw/.gitkeep
+
+# Python
+.venv/
+__pycache__/
+.ipynb_checkpoints/
