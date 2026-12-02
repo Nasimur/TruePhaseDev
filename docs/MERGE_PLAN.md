@@ -84,7 +84,7 @@ The form checks errors by `name` rather than `instanceof`. It therefore works un
 
 ### 5. Push and open the PR
 
-The branch `claude/eager-knuth-fdn4zf` is pushed. Then open a PR into `main`.
+The branch `claude/eager-knuth-fdn4zf` is pushed. Open a PR from it into `main`.
 
 ### 6. Frontend checks
 
