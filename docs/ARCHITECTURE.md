@@ -52,11 +52,23 @@ Pages depend on repository **interfaces**, not on Dexie directly. For example, `
 
 ### Persistence: Dexie over IndexedDB (on `main`)
 
-- `frontend/src/features/periods/periodDatabase.ts` defines the Dexie database `TruePhase`. Schema version 1 has one store, `periods`.
+### Persistence: Dexie over IndexedDB (in review)
+
+- `frontend/src/features/periods/periodDatabase.ts` defines the Dexie database `TruePhase` with two stores: `periods` (`&id,startDate`) and `dailyLogs` (`&date`).
 - `frontend/src/features/periods/periodRepository.ts` defines the `PeriodRepository` interface (`list`, `save`, `remove`) and its IndexedDB implementation.
   - `save` validates the record, then checks for overlaps **inside a read-write transaction**, so two saves can't race past the overlap check.
   - `list` and `save` refuse to continue if stored data fails validation (`InvalidStoredPeriodError`), rather than silently overwriting it.
-- **Planned (Phase B):** schema version 2 adds a `dailyLogs` store keyed by date, plus a matching `DailyLogRepository`.
+- `frontend/src/features/periods/dailyLogRepository.ts` defines `DailyLogRepository` (`list`, `getByDate`, `save`, `remove`) and its IndexedDB implementation.
+  - `save` runs inside a read-write transaction (`"rw"`) to merge partial updates into any existing record for that `date`, preserving untouched fields without creating duplicate entries.
+  - `list`, `getByDate`, and `save` fail closed (`InvalidStoredDailyLogError`) if stored data is malformed.
+- Automated persistence tests (`periodRepository.test.ts` and `dailyLogRepository.test.ts`) verify CRUD operations, date uniqueness, partial-edit merging, validation rejection, and persistence across database reconnections using synthetic test records (`fake-indexeddb`).
+
+#### Browser storage limitations
+
+- **Origin- and profile-scoped:** IndexedDB is isolated per browser profile and origin; records do not sync across browsers or devices.
+- **Volatile under user or OS cleanup:** Clearing browser site data deletes the `TruePhase` database permanently, and private/incognito sessions discard IndexedDB data when closed.
+- **Storage eviction:** Browsers may evict non-persistent IndexedDB storage under severe disk pressure or extended inactivity (notably Safari/iOS WebKit).
+- **No built-in encryption:** Records are stored unencrypted on disk; device-level encryption and OS user accounts protect physical access. See [PRIVACY.md](../PRIVACY.md#important-limits) for user-facing guidance.
 
 See [DATA_MODEL.md](DATA_MODEL.md) for fields, keys and migration rules.
 
