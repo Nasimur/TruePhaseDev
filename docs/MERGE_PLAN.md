@@ -84,14 +84,7 @@ The form checks errors by `name` rather than `instanceof`. It therefore works un
 
 ### 5. Push and open the PR
 
-The branch `claude/eager-knuth-fdn4zf` is committed but couldn't be pushed (GitHub returned 403). Either reconnect GitHub at https://claude.ai/connect-github and install the Claude GitHub App on the repo so Claude can push, or push the bundle yourself:
-
-```
-git fetch /path/to/truephase-merge.bundle claude/eager-knuth-fdn4zf:claude/eager-knuth-fdn4zf
-git push -u origin claude/eager-knuth-fdn4zf
-```
-
-Then open a PR into `main`.
+The branch `claude/eager-knuth-fdn4zf` is pushed. Then open a PR into `main`.
 
 ### 6. Frontend checks
 
