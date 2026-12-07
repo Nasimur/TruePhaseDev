@@ -7,6 +7,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { PresentationDemoButton } from "../demo/PresentationDemoButton";
 
 export function OverviewPage() {
   return (
@@ -85,6 +86,8 @@ export function OverviewPage() {
           </span>
         </Link>
       </div>
+
+      <PresentationDemoButton />
 
       <div className="privacy-note">
         <LockKeyhole size={18} aria-hidden="true" />
