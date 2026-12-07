@@ -2,7 +2,7 @@
 
 A privacy-first, open-source menstrual cycle tracker. It's a progressive web app that works offline, keeps your records on your own device, and will estimate your next period without sending your data anywhere.
 
-> **Status:** alpha development. Period tracking with on-device storage works. Offline install is in review, and daily logs and predictions are in progress. See [plan.md](plan.md).
+> **Status:** alpha development. Period tracking, daily logs (pain, moods, energy, flow, notes) and next-period estimates work on-device and offline after the first visit. Hosted and real-device QA for the alpha is in progress. See [plan.md](plan.md).
 
 ## Quick start
 

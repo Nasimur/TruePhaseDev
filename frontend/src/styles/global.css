@@ -1000,11 +1000,11 @@ h2 {
   margin-bottom: 6px;
   font-size: 21px;
 }
-.preview-warning {
+.storage-note {
   padding: 11px 14px;
   border-radius: 9px;
-  color: #704b5b;
-  background: #fff3df;
+  color: #6f5f68;
+  background: #f8f3f5;
   font-size: 12px;
   line-height: 1.5;
 }

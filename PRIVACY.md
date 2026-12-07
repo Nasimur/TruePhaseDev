@@ -9,16 +9,16 @@ This page describes the app as it is during alpha development. We will review it
 | Data | Where | Status |
 | --- | --- | --- |
 | Period start and end dates | Your browser's IndexedDB on this device | Available |
-| Daily logs: pain level (0–10), moods, energy, flow, notes up to 500 characters | Your browser's IndexedDB on this device | Planned |
-| App files (HTML, JavaScript, CSS, icons), so the app can open offline | Your browser's cache, through a service worker | In review |
+| Daily logs: pain level (0–10), moods, energy, flow, notes up to 500 characters | Your browser's IndexedDB on this device | Available |
+| App files (HTML, JavaScript, CSS, icons), so the app can open offline | Your browser's cache, through a service worker | Available |
 
 TruePhase does **not** ask for your name, email, age, weight, pregnancy history or location. We don't add personal profile questions just because a prediction model could use them.
 
 ## What leaves your device
 
-- **Your health data:** nothing. Period records, and daily logs once they're added, are never uploaded by TruePhase. Predictions will be calculated in your browser.
+- **Your health data:** nothing. Period records and daily logs are never uploaded by TruePhase. Predictions are calculated in your browser.
 - **App files:** your browser downloads them from wherever the app is hosted, like any website. The host can see ordinary web-server information such as your IP address and when you loaded the page. It cannot see your records.
-- **Fonts:** the current `main` build loads web fonts from Google Fonts, so Google can see that request. This is being removed so the app makes no third-party requests ([PR #17](https://github.com/Nasimur/TruePhaseDev/pull/17)).
+- **No third-party requests:** the app loads only its own files, with no external fonts, scripts or images.
 - **No analytics, advertising, tracking pixels or telemetry.**
 
 ## Important limits
@@ -36,6 +36,7 @@ TruePhase does **not** ask for your name, email, age, weight, pregnancy history 
 
 - **To delete everything:** clear site data for TruePhase in your browser settings. This removes all stored records and cached app files.
 - **To delete one period:** select it on the calendar and choose **Remove period**.
+- **To delete one daily log:** select its date on the calendar and choose **Delete daily log**.
 
 ## Before public release
 

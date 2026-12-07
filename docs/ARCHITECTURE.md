@@ -95,6 +95,15 @@ See [DATA_MODEL.md](DATA_MODEL.md) for fields, keys and migration rules.
 
 No network request is made at any step.
 
+### Saving a daily log
+
+1. Selecting a calendar day sets the `DailyLogForm` date to that local `YYYY-MM-DD` key, even inside a period. The form calls `indexedDbDailyLogRepository.getByDate(date)` and shows that log or an empty form.
+2. On save, the form validates with `isValidDailyLog` and sends every field to `save`, so `null` and `[]` clear values. The repository merges and writes inside a read-write transaction, keyed by date.
+3. Results of a load, save or delete that finish after the user picks another date are ignored. On `InvalidStoredDailyLogError` the form locks rather than overwrite the stored record.
+4. The period repository is never called, so a period on the same date is unchanged. `DailyLogForm.test.tsx` covers these UI cases in jsdom.
+
+No network request is made at any step.
+
 ### Opening the app offline (in review, [PR #17](https://github.com/Nasimur/TruePhaseDev/pull/17))
 
 1. The first online visit installs the service worker and caches the app shell.

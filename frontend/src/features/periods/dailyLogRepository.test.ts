@@ -240,6 +240,67 @@ describe("IndexedDB daily log repository", () => {
     expect(await database.dailyLogs.count()).toBe(1);
   });
 
+  it("rejects notes over 500 characters and keeps exactly 500", async () => {
+    const { repository } = createRepository();
+
+    await expect(
+      repository.save({ date: "2026-10-12", notes: "x".repeat(501) }),
+    ).rejects.toBeInstanceOf(DailyLogValidationError);
+    expect(await repository.list()).toEqual([]);
+
+    const saved = await repository.save({
+      date: "2026-10-12",
+      notes: "x".repeat(500),
+    });
+    expect(saved.notes).toHaveLength(500);
+  });
+
+  it("keeps cleared values after the database is reopened", async () => {
+    const { database, repository } = createRepository();
+    await repository.save({
+      date: "2026-10-12",
+      painLevel: 6,
+      moods: ["sad"],
+      energy: "low",
+      flow: "heavy",
+      notes: "Before",
+    });
+    await repository.save({
+      date: "2026-10-12",
+      painLevel: null,
+      moods: [],
+      energy: "medium",
+      flow: null,
+      notes: null,
+    });
+    database.close();
+
+    const reopened = new PeriodDatabase(database.name);
+    databases.push(reopened);
+    expect(
+      await createIndexedDbDailyLogRepository(reopened).getByDate("2026-10-12"),
+    ).toEqual({
+      date: "2026-10-12",
+      painLevel: null,
+      moods: [],
+      energy: "medium",
+      flow: null,
+      notes: null,
+    });
+    expect(await reopened.dailyLogs.count()).toBe(1);
+  });
+
+  it("deletes only the selected day's log", async () => {
+    const { repository } = createRepository();
+    const before = await repository.save({ date: "2026-10-11", painLevel: 1 });
+    await repository.save({ date: "2026-10-12", painLevel: 2 });
+    const after = await repository.save({ date: "2026-10-13", painLevel: 3 });
+
+    await repository.remove("2026-10-12");
+
+    expect(await repository.list()).toEqual([before, after]);
+  });
+
   it("removes a daily log by date", async () => {
     const { repository } = createRepository();
     await repository.save({

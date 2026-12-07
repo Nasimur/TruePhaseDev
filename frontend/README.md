@@ -32,7 +32,7 @@ npm run preview
 
 Open the preview URL on `localhost` or `127.0.0.1`, allow the first visit to finish loading, then use the browser's Install app option. A deployed build needs HTTPS for service workers and installation on supported browsers. The Vite development server does not register the service worker.
 
-After the first successful visit, the app shell and routes can open offline. The worker caches only the generated HTML, JavaScript, CSS, manifest, and app icons. It does not cache API responses or cycle records. Period records live in IndexedDB, separately from the service worker cache, so they remain available after online and offline reloads.
+After the first successful visit, the app shell and routes can open offline. The worker caches only the generated HTML, JavaScript, CSS, manifest, and app icons. It does not cache API responses or cycle records. Period records and daily logs live in IndexedDB, separately from the service worker cache, so they remain available after online and offline reloads.
 
 ### Updates
 
@@ -47,16 +47,17 @@ Each build generates `dist/sw.js` with a cache name derived from the list of bui
 
 ### Recovery
 
-If the app shows a stale or broken version, open the browser's site settings or DevTools (Application → Service workers), unregister the worker, and reload. To reset only the app shell, clear the cache storage for the site and keep site data. Clearing all site data also deletes your stored period records.
+If the app shows a stale or broken version, open the browser's site settings or DevTools (Application → Service workers), unregister the worker, and reload. To reset only the app shell, clear the cache storage for the site and keep site data. Clearing all site data also deletes your stored period records and daily logs.
 
 ## App structure
 
 - `src/app/` owns routes and the responsive navigation shell.
 - `src/pages/` holds route components. Insights and settings remain placeholders for later issues.
-- `src/features/periods/` holds calendar date helpers, form validation, IndexedDB persistence, and the async `PeriodRepository` contract.
+- `src/features/periods/` holds calendar date helpers, form validation, the Dexie database, and the `PeriodRepository` and `DailyLogRepository` contracts with their IndexedDB implementations.
+- `src/features/dailyLogs/` holds the daily log form shown under the calendar.
 - `src/styles/` holds the shared theme and responsive styles.
 - `src/models/` contains the team's shared data models.
 
-Period records are stored in this browser's IndexedDB database and remain available after reloads. Browser storage can be cleared and is not an encrypted backup; avoid using a shared device for sensitive entries. Period data is not sent to a server.
+Period records and daily logs are stored in this browser's IndexedDB database and remain available after reloads. Browser storage can be cleared and is not an encrypted backup; avoid using a shared device for sensitive entries. Health data is not sent to a server.
 
 The shared `PeriodRecord` type is used by the calendar. `Mood` and `Energy` definitions were added to the existing model types so the frontend can typecheck that import. The separate `src/models/validation.ts` work is still in progress; it is not used by this calendar form. Once it is complete, its validators can replace the local period form checks.
