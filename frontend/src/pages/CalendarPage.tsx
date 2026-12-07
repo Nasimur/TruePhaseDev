@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import type { PeriodRecord } from "../models/types";
 import { DailyLogForm } from "../features/dailyLogs/DailyLogForm";
-import { previewDailyLogRepository } from "../features/dailyLogs/dailyLogContract";
+import { indexedDbDailyLogRepository } from "../features/periods/dailyLogRepository";
 import {
   dateKey,
   displayDate,
@@ -181,7 +181,7 @@ export function CalendarPage({
           <p className="eyebrow">YOUR CALENDAR</p>
           <h1>Keep your cycle in view</h1>
           <p className="page-subtitle">
-            Explore the month, manage period dates, and preview a daily log.
+            Explore the month, manage period dates, and log how each day felt.
           </p>
         </div>
         <button
@@ -419,7 +419,7 @@ export function CalendarPage({
 
       <DailyLogForm
         date={selectedDate}
-        repository={previewDailyLogRepository}
+        repository={indexedDbDailyLogRepository}
       />
 
       <section className="period-list" aria-labelledby="period-list-title">

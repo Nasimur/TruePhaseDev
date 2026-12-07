@@ -90,12 +90,12 @@ The team should keep feature PRs small and request at least one peer review befo
 **Owner:** Jawmis  
 **Support:** Annifa (repository API), Nasimur (QA)
 
-- [ ] Add a daily log form from calendar date selection, with existing fields: pain level (0–10 or blank), multiple moods, energy, flow and optional notes (max 500 characters).
-- [ ] Load a previously saved log when reselecting a date; support edit and delete.
-- [ ] Show clear save/error feedback and validate before writing.
-- [ ] Make the form usable on mobile, keyboard and screen readers.
-- [ ] Ensure changing a daily log does not inadvertently alter the period record for that date.
-- [ ] Test that entries remain accessible after reload and offline, with no backend requests.
+- [x] Add a daily log form from calendar date selection, with existing fields: pain level (0–10 or blank), multiple moods, energy, flow and optional notes (max 500 characters).
+- [x] Load a previously saved log when reselecting a date; support edit and delete.
+- [x] Show clear save/error feedback and validate before writing.
+- [ ] Make the form usable on mobile, keyboard and screen readers. *(Phone width and keyboard save checked in Chromium; screen-reader and real-device checks still open.)*
+- [x] Ensure changing a daily log does not inadvertently alter the period record for that date.
+- [x] Test that entries remain accessible after reload and offline, with no backend requests. *(Chromium, local production build; hosted check still open. See `docs/DAILY_LOG_INTEG_PLAN.md`.)*
 
 **Acceptance criteria:** A user can create, view, edit and delete daily logs by date; edits do not duplicate records; logs remain on-device across reloads.
 

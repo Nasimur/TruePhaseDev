@@ -3,7 +3,7 @@ import { Trash2 } from "lucide-react";
 import type { DailyLog, Energy, Flow, Mood } from "../../models/types";
 import { isValidDailyLog } from "../../models/validation";
 import { displayDate } from "../periods/dateUtils";
-import type { DailyLogRepository } from "./dailyLogContract";
+import type { DailyLogRepository } from "../periods/dailyLogRepository";
 
 const moods: Mood[] = [
   "happy",
@@ -57,7 +57,10 @@ export function DailyLogForm({
 
   useEffect(() => {
     let active = true;
+    // Reset everything tied to the previous date before loading this one, so
+    // its values, Delete button or errors never show against the new date.
     setSaving(false);
+    setExists(false);
     setLoading(true);
     setNotice("");
     setError("");
@@ -110,7 +113,7 @@ export function DailyLogForm({
       if (currentDate.current !== target) return;
       setLog(saved);
       setExists(true);
-      setNotice("Daily log saved for this date.");
+      setNotice("Daily log saved on this device.");
     } catch (saveError) {
       if (currentDate.current !== target) return;
       showWriteError(
@@ -143,7 +146,7 @@ export function DailyLogForm({
       if (currentDate.current !== target) return;
       setLog(emptyLog(target));
       setExists(false);
-      setNotice("Daily log removed for this date.");
+      setNotice("Daily log deleted from this device.");
     } catch (removeError) {
       if (currentDate.current !== target) return;
       showWriteError(
@@ -162,9 +165,9 @@ export function DailyLogForm({
         Select a calendar date to create or reopen its log. Period dates are
         managed separately.
       </p>
-      <p className="preview-warning" role="note">
-        Preview only: daily logs are held in memory and disappear on reload
-        until the database upgrade is merged.
+      <p className="storage-note" role="note">
+        Saved only in this browser on this device. It isn't backed up, and
+        clearing site data deletes it.
       </p>
       <form onSubmit={save} noValidate aria-busy={loading || saving}>
         <fieldset disabled={loading || saving || loadFailed}>
@@ -299,7 +302,7 @@ export function DailyLogForm({
           </button>
         </div>
       </form>
-      {exists && (
+      {exists && !loading && (
         <button
           className="remove-button"
           type="button"

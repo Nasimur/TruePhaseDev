@@ -1,6 +1,8 @@
 # Daily log UI handoff
 
-The Phase C form is implemented on `codex/daily-log-ui` against a preview repository. It is **not persistent**. Replace `previewDailyLogRepository` in `CalendarPage.tsx` only after Annifa's Dexie v2 migration and upgrade test merge.
+> **Integrated (Phase C2, December 7, 2026):** `CalendarPage.tsx` now passes `indexedDbDailyLogRepository`, and the preview repository and its notice are removed. The form imports its types and errors from `features/periods/dailyLogRepository.ts`. See [DAILY_LOG_INTEG_PLAN.md](DAILY_LOG_INTEG_PLAN.md) for status and QA. The rest of this page is the original handoff, kept for history.
+
+The Phase C form was first built on `codex/daily-log-ui` against an in-memory preview repository.
 
 ## Proposed contract for Annifa and Jawmis to confirm
 
