@@ -4,24 +4,17 @@
 
 Show real app behavior with **fictional data**: period entries, daily symptoms, local IndexedDB storage, and the next-period estimate. This is **not an account or real patient profile**.
 
-## Files to add
+## Where it lives
 
-Copy the four files from `frontend/src/demo/` into that same path in your repository:
+The demo is on its own page at **`/demo`** (for example `http://127.0.0.1:4173/demo` with `npm run preview`). Nothing in the app links to it, so ordinary visitors never see the button. Type the address directly.
 
-- `demoData.json` — 10 completed periods (Mar–Dec 2026) and 36 daily symptom records. The final period starts November 30, 2026; the estimate should land approximately at the end of December.
-- `seedDemoData.ts` — validated, transaction-safe, opt-in seeding; refuses to run when **either table already has data**.
-- `PresentationDemoButton.tsx` — UI button and status/error message.
-- `seedDemoData.test.ts` — validates atomic seeding and protection against existing data.
+- `frontend/src/demo/demoData.json`: 10 completed periods (Mar–Dec 2026) and 36 daily symptom records. The final period starts November 30, 2026, and the estimate lands at December 27–31, most likely December 29.
+- `frontend/src/demo/seedDemoData.ts`: validated, transaction-safe, opt-in seeding. It refuses to run when **either table already has data**.
+- `frontend/src/demo/PresentationDemoButton.tsx`: the button and its status or error message.
+- `frontend/src/pages/DemoPage.tsx`: the `/demo` page, registered in `frontend/src/app/App.tsx`.
+- Tests: `seedDemoData.test.ts` checks atomic seeding and the existing-data guard. `frontend/src/app/App.test.tsx` checks that the button is only on `/demo` and that nothing links to it.
 
-Add the following import near the top of `frontend/src/pages/OverviewPage.tsx`:
-
-```tsx
-import { PresentationDemoButton } from "../demo/PresentationDemoButton";
-```
-
-Add `<PresentationDemoButton />` inside the returned main `<div className="page overview-page">`, preferably **just before** the existing `<div className="privacy-note">` block.
-
-Then run from `frontend/`:
+To check a build locally, run from `frontend/`:
 
 ```sh
 npm ci
@@ -34,9 +27,9 @@ npm run preview
 ## Presenter walkthrough
 
 1. Open TruePhase in a **dedicated, fresh browser profile** (do not use the browser containing anyone's real data).
-2. On Overview, click **Load synthetic demo data**.
+2. Go to **`/demo`** and click **Load synthetic demo data**. Opening `/demo` on a hosted build needs the host to serve the app for any path, the same as `/calendar`. If it does not, open the app once online and then use `/demo` offline, or test with `npm run preview`.
 3. The app navigates to Calendar, showing ten synthetic periods.
-4. Show November 30–December 4 period dates, and select December 1 to view a saved DailyLog.
+4. Show November 30–December 4 period dates, and select December 1 to view a saved DailyLog. Selecting a day inside a period also opens that period for editing and switches the calendar to the month it started (November). The December 1 log appears below the calendar.
 5. Show the predicted next period in late December, including its uncertainty range.
 6. Edit December 1's DailyLog, save, refresh and check it persisted.
 7. Close the app and reopen offline after visiting online once; verify records remain.
@@ -50,4 +43,4 @@ npm run preview
 - No network requests or cloud backend are required for seeding/predictions.
 - Since this isn't an account system, each team member loads their own independent local copy on their own device/browser.
 - Do not use a shared browser with personal health records for the demo.
-- For a public alpha, consider hiding the demo button behind an explicitly enabled demo flag, or moving it to a separate demo route.
+- The button is only on the unlinked `/demo` page. Anyone who types that address can still load the data, but only into an empty browser, so it cannot mix with or change real records.
