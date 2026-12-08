@@ -1,0 +1,75 @@
+{
+  "regular": {
+    "people": 60,
+    "estimates": 60,
+    "insufficientData": {},
+    "meanAbsoluteErrorDays": 0.967,
+    "medianAbsoluteErrorDays": 1.0,
+    "withinTwoDays": 0.95,
+    "meanSignedErrorDays": -0.267,
+    "truthInsideRange": 0.967
+  },
+  "variable": {
+    "people": 60,
+    "estimates": 60,
+    "insufficientData": {},
+    "meanAbsoluteErrorDays": 2.5,
+    "medianAbsoluteErrorDays": 2.0,
+    "withinTwoDays": 0.6,
+    "meanSignedErrorDays": 0.067,
+    "truthInsideRange": 0.817
+  },
+  "irregular": {
+    "people": 40,
+    "estimates": 40,
+    "insufficientData": {},
+    "meanAbsoluteErrorDays": 8.65,
+    "medianAbsoluteErrorDays": 7.5,
+    "withinTwoDays": 0.225,
+    "meanSignedErrorDays": -1.7,
+    "truthInsideRange": 0.375
+  },
+  "short-history": {
+    "people": 30,
+    "estimates": 17,
+    "insufficientData": {
+      "ongoing-only": 3,
+      "too-few-cycles": 10
+    },
+    "meanAbsoluteErrorDays": 1.471,
+    "medianAbsoluteErrorDays": 1.0,
+    "withinTwoDays": 0.765,
+    "meanSignedErrorDays": -0.412,
+    "truthInsideRange": 0.882
+  },
+  "missed-log": {
+    "people": 30,
+    "estimates": 30,
+    "insufficientData": {},
+    "meanAbsoluteErrorDays": 4.7,
+    "medianAbsoluteErrorDays": 3.5,
+    "withinTwoDays": 0.433,
+    "meanSignedErrorDays": 3.833,
+    "truthInsideRange": 0.667
+  },
+  "corrected-entry": {
+    "people": 30,
+    "estimates": 30,
+    "insufficientData": {},
+    "meanAbsoluteErrorDays": 1.8,
+    "medianAbsoluteErrorDays": 1.0,
+    "withinTwoDays": 0.733,
+    "meanSignedErrorDays": -0.8,
+    "truthInsideRange": 0.867,
+    "beforeCorrection": {
+      "estimates": 17,
+      "insufficientData": {
+        "inconsistent-records": 13
+      },
+      "meanAbsoluteErrorDays": 3.706,
+      "medianAbsoluteErrorDays": 3.0,
+      "withinTwoDays": 0.353,
+      "meanSignedErrorDays": 1.471
+    }
+  }
+}
