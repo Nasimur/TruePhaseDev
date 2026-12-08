@@ -25,7 +25,7 @@ Open the URL that Vite prints.
 | `npm run preview` | Serve the production build. Use this to test offline and PWA behaviour, because the dev server doesn't register the service worker. |
 | `npm run format` | Prettier |
 
-**Research code (Python)** lives on the `Marcus-Algo` branch under `research/` and has its own README and `requirements.txt`.
+**Research code (Python)** lives in `research/` with its own [README](research/README.md) and `requirements.txt`. It is never shipped to the browser.
 
 ## Branches
 
@@ -56,7 +56,7 @@ If you changed the service worker, offline behaviour or storage, also test the p
 
 ## Pull request checklist
 
-Every PR description should include:
+GitHub fills in the template from [`docs/pull_request_template.md`](docs/pull_request_template.md). Every PR description should include:
 
 - **Linked issue(s)**, for example `Closes #10`. Use `Closes` only if the PR fully completes the issue on `main`.
 - **What changed and why.**
@@ -99,6 +99,9 @@ Get **at least one peer review** before merging into `main`. CI must pass.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the pieces fit together.
 - [docs/DATA_MODEL.md](docs/DATA_MODEL.md) covers fields, validation, dates and migrations.
 - [docs/PREDICTIONS.md](docs/PREDICTIONS.md) covers the prediction approach and research.
+- [docs/INSIGHTS.md](docs/INSIGHTS.md) covers the fertile window and PMS insights.
+- [docs/DEMO_SETUP.md](docs/DEMO_SETUP.md) explains the synthetic `/demo` profile.
+- [research/README.md](research/README.md) covers the Python research and synthetic dataset.
 - [PRIVACY.md](PRIVACY.md) is what we tell users about their data.
 - [plan.md](plan.md) holds the roadmap, owners and acceptance criteria.
 

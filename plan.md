@@ -1,6 +1,6 @@
 # TruePhase — Development Plan
 
-**Updated:** November 23, 2026  
+**Updated:** December 8, 2026  
 **Project:** [Nasimur/TruePhaseDev](https://github.com/Nasimur/TruePhaseDev)  
 **Goal:** Deliver a privacy-first, open-source menstrual cycle tracking PWA that works offline, stores user records on-device, and produces appropriately qualified next-period estimates locally.
 
@@ -8,23 +8,25 @@
 
 ## 1. Where we stand
 
-### Implemented on `main` (source-level review)
-- React + TypeScript + Vite frontend and responsive calendar.
-- Create, edit, and remove period records.
-- IndexedDB-based period persistence using Dexie (`periods` store, schema version 1).
-- Shared `PeriodRecord` and `DailyLog` TypeScript models and validation functions.
-- Period validation and repository tests are present; latest execution results have **not** been independently verified.
-
-### Work not yet integrated into `main`
-- PWA manifest, service worker and offline app-shell caching are on the `feat/issue-6-pwa-support` branch. PR #15 was merged into the calendar feature branch, **not `main`**. The calendar feature branch PR #14 was likewise merged into its foundation branch. Do not assume either is live on `main`. **Update:** [PR #17](https://github.com/Nasimur/TruePhaseDev/pull/17) (`feat/pwa-integration`) ports this work onto current `main` and is in review.
-- The `Marcus-Algo` branch has a Python random-forest research baseline and saved evaluation results; it is **not** a browser prediction engine or a merged production feature.
+### On `main`
+- React + TypeScript + Vite frontend with a responsive calendar; create, edit and remove period records.
+- PWA manifest, icons and a service worker that caches the app shell only ([#17](https://github.com/Nasimur/TruePhaseDev/pull/17)).
+- Dexie database `TruePhase` at schema version 2: `periods` plus `dailyLogs` keyed by date, with a tested v1 → v2 upgrade ([#19](https://github.com/Nasimur/TruePhaseDev/pull/19), [#25](https://github.com/Nasimur/TruePhaseDev/pull/25)).
+- Daily log form under the calendar (pain, moods, energy, flow, notes), saved to IndexedDB ([#22](https://github.com/Nasimur/TruePhaseDev/pull/22), [#26](https://github.com/Nasimur/TruePhaseDev/pull/26)).
+- Browser-local next-period estimate with a range and confidence, shown on the calendar ([#24](https://github.com/Nasimur/TruePhaseDev/pull/24)).
+- Insights page: cycle timeline, fertile window, PMS days and the user's PMS pattern ([#29](https://github.com/Nasimur/TruePhaseDev/pull/29)).
+- Synthetic, Kaggle-shaped research dataset and evaluation ([#28](https://github.com/Nasimur/TruePhaseDev/pull/28)).
+- Unlinked `/demo` page that loads a synthetic presentation profile ([#27](https://github.com/Nasimur/TruePhaseDev/pull/27), [#31](https://github.com/Nasimur/TruePhaseDev/pull/31)).
+- Project docs, PR template and CI running typecheck, tests and build on every PR ([#18](https://github.com/Nasimur/TruePhaseDev/pull/18), [#30](https://github.com/Nasimur/TruePhaseDev/pull/30)).
 
 ### Remaining gaps
-- IndexedDB has no `dailyLogs` store or dedicated daily-log repository.
-- No daily symptom/mood input interface connected to persistence.
-- No TypeScript prediction engine or predicted-period calendar UI.
-- Offline + IndexedDB flow verified in Chromium on PR #17; real-device install and cross-browser checks still outstanding.
-- Project documentation and CI are added on `chore/docs-ci` (see Phase E); they need team review.
+- **No hosted build yet.** A static host with HTTPS and an SPA rewrite is needed for real-device and installation checks (see [frontend/README.md](frontend/README.md#deploying)).
+- **Real-device QA:** installation, offline use and screen-reader checks on phones and other browsers. So far everything has been checked in Chromium only.
+- **Prediction weaknesses** found by the synthetic evaluation: the range is too narrow for irregular cycles, and missed logs under 90 days count as real cycles. See [docs/PREDICTIONS.md](docs/PREDICTIONS.md#synthetic-stress-test).
+- **Export, import and delete-all** (required before public release; see [PRIVACY.md](PRIVACY.md)).
+- **Settings page** is a placeholder.
+- Period validation still exists in two places (see [docs/DATA_MODEL.md](docs/DATA_MODEL.md#validation)).
+- Issues #6, #7, #9, #11 and #12 are still open on GitHub, although most of their work is merged. Close each once its acceptance criteria are checked on `main`.
 
 ## 2. Architecture decisions (proposed for team approval)
 
@@ -36,7 +38,7 @@
 
 **ADR-004 — Minimize sensitive data collection.** Daily logs collect only fields needed for user-facing logging. Do not add BMI, pregnancy history or other personal profile fields solely because the experimental random forest uses them. Any proposed fields require a clear user benefit, schema review and privacy assessment.
 
-**ADR-005 — Predictions are estimates, not medical advice.** Display uncertainty, handle insufficient/irregular history gracefully, and avoid contraception, fertility-certainty or diagnosis claims.
+**ADR-005 — Predictions are estimates, not medical advice.** Display uncertainty, handle insufficient/irregular history gracefully, and avoid contraception, fertility-certainty or diagnosis claims. The Insights fertile window and PMS pattern follow this: they are labelled "not birth control" and "not a diagnosis" (see [docs/INSIGHTS.md](docs/INSIGHTS.md)).
 
 ## 3. Team responsibilities
 
@@ -72,15 +74,17 @@ The team should keep feature PRs small and request at least one peer review befo
 **Support/reviewer:** Nasimur  
 **Related:** [Issue #10](https://github.com/Nasimur/TruePhaseDev/issues/10), [Issue #11](https://github.com/Nasimur/TruePhaseDev/issues/11), [Issue #12](https://github.com/Nasimur/TruePhaseDev/issues/12)
 
-- [ ] Upgrade Dexie schema from version 1 to version 2, preserving existing period records.
-- [ ] Add `dailyLogs` store with **date as primary key** (`YYYY-MM-DD` local-calendar key); one record per date.
-- [ ] Reuse the existing `DailyLog` model and shared validators; reconcile any duplicate validation paths.
-- [ ] Implement a typed daily-log repository with `get(date)`, `list(range)`, `save(log)` / update, and `remove(date)` operations.
-- [ ] Ensure editing a date updates its existing record instead of creating duplicates.
-- [ ] Reject invalid date keys, out-of-range pain levels, duplicate moods and malformed values.
-- [ ] For partial updates, preserve unspecified fields; document whether the API is a full replacement or patch operation.
-- [ ] Add automated tests for CRUD, uniqueness, valid/invalid fields, empty mood arrays, migration from v1, and persistence after reopening the database.
-- [ ] Confirm existing `PeriodRecord` CRUD/overlap protection still works after migration.
+- [x] Upgrade Dexie schema from version 1 to version 2, preserving existing period records.
+- [x] Add `dailyLogs` store with **date as primary key** (`YYYY-MM-DD` local-calendar key); one record per date.
+- [x] Reuse the existing `DailyLog` model and shared validators. *(Daily logs use `isValidDailyLog` only; the duplicate **period** validator remains, see section 1.)*
+- [x] Implement a typed daily-log repository. *(Shipped as `list()`, `getByDate(date)`, `save(log)` with patch semantics, and `remove(date)`. No range query yet.)*
+- [x] Ensure editing a date updates its existing record instead of creating duplicates.
+- [x] Reject invalid date keys, out-of-range pain levels, duplicate moods and malformed values.
+- [x] For partial updates, preserve unspecified fields; document whether the API is a full replacement or patch operation.
+- [x] Add automated tests for CRUD, uniqueness, valid/invalid fields, empty mood arrays, migration from v1, and persistence after reopening the database.
+- [x] Confirm existing `PeriodRecord` CRUD/overlap protection still works after migration.
+
+**Status:** done in [#19](https://github.com/Nasimur/TruePhaseDev/pull/19), [#25](https://github.com/Nasimur/TruePhaseDev/pull/25) and [#26](https://github.com/Nasimur/TruePhaseDev/pull/26).
 
 **Acceptance criteria:** Both `periods` and `dailyLogs` stores work in the browser; v1 records survive upgrading; one daily log per date; validated CRUD passes unit/integration tests.
 
@@ -106,31 +110,34 @@ The team should keep feature PRs small and request at least one peer review befo
 **Related:** [Issue #8](https://github.com/Nasimur/TruePhaseDev/issues/8), [Issue #9](https://github.com/Nasimur/TruePhaseDev/issues/9)
 
 **D1 — Research quality**
-- [ ] Correct `research/README.md`: the current random-forest script refers to real-world FedCycleData, so it is inaccurate to say all research data is synthetic.
-- [ ] Document dataset origin/license, permitted use, limitations and reproducibility steps; never commit raw personal health data.
-- [ ] Provide a reproducible synthetic dataset for unit tests and edge cases.
-- [ ] Re-evaluate constant-28, last-cycle, historical mean, historical median and random forest using the same holdout approach and **only features realistically available within TruePhase**.
-- [ ] Check short history, missing records, irregular cycles, unusually long/short values, and stability across subgroups where data supports it.
-- [ ] Report MAE and uncertainty limitations; do not judge an algorithm only by a tiny change in aggregate MAE.
+- [x] Correct `research/README.md`: it now separates the real FedCycleData (never committed) from the synthetic dataset.
+- [ ] Document dataset origin/license, permitted use, limitations and reproducibility steps; never commit raw personal health data. *(Origin, limits and steps are documented and raw data is git-ignored; the Kaggle license is still unclear.)*
+- [x] Provide a reproducible synthetic dataset for unit tests and edge cases. *([#28](https://github.com/Nasimur/TruePhaseDev/pull/28); seed 8.)*
+- [x] Re-evaluate the baselines using grouped holdout and **only features realistically available within TruePhase**. *(Weighted model 2.095 days vs recent median 2.166; see `research/PREDICTOR.md`.)*
+- [x] Check short history, missing records, irregular cycles, unusually long/short values, and stability across subgroups where data supports it. *(Synthetic evaluation; irregular cycles and missed logs need follow-up.)*
+- [x] Report MAE and uncertainty limitations; do not judge an algorithm only by a tiny change in aggregate MAE. *(See `docs/PREDICTIONS.md`.)*
 
 **D2 — Production engine**
-- [x] Define a **pure TypeScript interface** accepting validated historical `PeriodRecord[]` and returning a predicted start date or an insufficient-data result, an estimated cycle length, and an uncertainty descriptor. *(Implemented on `feat/daily-log-ui`; pending review/merge.)*
-- [x] Port the explainable weighted model selected on `Marcus-algo-2`; it does not read directly from IndexedDB or import React. *(Pending review/merge.)*
-- [x] Define a clear minimum-history policy and behavior when ongoing periods or inconsistent records exist. *(Pending review/merge.)*
-- [x] Add fixed-input TypeScript tests whose expected outputs match the Python research reference cases. *(Pending review/merge.)*
-- [x] Compute the estimate locally; never send cycle history to a prediction API. *(Pending review/merge.)*
-- [x] Add a predicted-period indicator in the calendar that is visually distinct from recorded periods and labeled as an estimate. *(Pending review/merge.)*
-- [x] Explain that predictions are not suitable as contraception or medical diagnosis. *(Pending review/merge.)*
+- [x] Define a **pure TypeScript interface** accepting validated historical `PeriodRecord[]` and returning a predicted start date or an insufficient-data result, an estimated cycle length, and an uncertainty descriptor. *(Merged in [#24](https://github.com/Nasimur/TruePhaseDev/pull/24).)*
+- [x] Port the explainable weighted model selected in `research/predictor.py`; it does not read directly from IndexedDB or import React.
+- [x] Define a clear minimum-history policy and behavior when ongoing periods or inconsistent records exist.
+- [x] Add fixed-input TypeScript tests whose expected outputs match the Python research reference cases.
+- [x] Compute the estimate locally; never send cycle history to a prediction API.
+- [x] Add a predicted-period indicator in the calendar that is visually distinct from recorded periods and labeled as an estimate.
+- [x] Explain that predictions are not suitable as contraception or medical diagnosis.
 
 **Acceptance criteria:** Browser works offline and returns reproducible estimates from local period history; users can distinguish recorded from predicted dates; appropriate uncertainty and insufficient-data states are shown.
 
-**Research checkpoint:** The saved results on `Marcus-Algo` currently report random forest MAE **2.213 days** and historical median MAE **2.282 days**. These values are *reported branch artifacts, not independently reproduced results*; the small difference alone does not justify shipping random forest for the MVP.
+**Research checkpoint:** The random forest on `Marcus-Algo` (MAE 2.213 days) needed profile fields TruePhase doesn't collect and was dropped. The shipped weighted model uses only period history.
+
+**D3 — Insights (added after the original plan)**
+- [x] Fertile window, PMS days, PMS pattern from daily logs and a cycle timeline, all computed on-device with no new stored fields. *([#29](https://github.com/Nasimur/TruePhaseDev/pull/29); see `docs/INSIGHTS.md`.)*
 
 ### Phase E — Documentation, CI, privacy and release readiness
 **Owner:** Nasimur  
 **Reviewers:** entire team
 
-- [ ] Keep this root `plan.md` current as PRs close.
+- [ ] Keep this root `plan.md` current as PRs close. *(Last refreshed December 8.)*
 - [x] Add `docs/ARCHITECTURE.md` (PWA, service worker, IndexedDB, prediction module, data flow).
 - [x] Add `docs/DATA_MODEL.md` (fields, validation, date semantics, schema v1→v2 migration).
 - [x] Add `docs/PREDICTIONS.md` (input data, algorithm, evaluation, uncertainty and limitations).
@@ -138,35 +145,27 @@ The team should keep feature PRs small and request at least one peer review befo
 - [x] Add a concise privacy disclosure: no server-side health-data upload by default; browser storage can be cleared and is **not encrypted backup**. *(See `PRIVACY.md`.)*
 - [ ] Plan user-controlled export/import, deletion and data-loss recovery **before public release**; do not imply local storage is permanent or encrypted. *(Requirements listed in `PRIVACY.md`; design/implementation not started.)*
 - [x] Add GitHub Actions CI for `npm ci`, `npm run typecheck`, `npm test` and `npm run build` from `frontend/`.
-- [ ] Run cross-browser and mobile testing (including PWA/IndexedDB behavior) and capture the results.
-- [x] Review dependencies and external requests; avoid inadvertent data transmission. *(Nov 23: `npm audit` 0 vulnerabilities; only external request on `main` is Google Fonts, removed by PR #17.)*
+- [ ] Run cross-browser and mobile testing (including PWA/IndexedDB behavior) and capture the results. *(Blocked on choosing a host.)*
+- [x] Review dependencies and external requests; avoid inadvertent data transmission. *(Nov 23: `npm audit` 0 vulnerabilities; Google Fonts removed in PR #17, so `main` makes no external requests.)*
 
 **Acceptance criteria:** A contributor can reproduce setup/tests from docs; PRs receive automated checks; app's privacy limits and data-loss risks are transparent.
 
-## 5. Dependency order and parallel work
+## 5. What's next
 
-1. **Immediately in parallel:** Jawmis begins Phase A; Annifa begins schema/repository Phase B; snorlaxmc validates research in D1; Nasimur starts Phase E documentation/CI.
-2. **After Annifa/Jawmis agree on repository contract:** Jawmis can begin Phase C UI with a mock repository and then switch to the real API.
-3. **After local period history and prediction specification are stable:** snorlaxmc and Nasimur implement D2 as a pure TypeScript module.
-4. **Integration gate:** Review, merge and test feature branches against current `main` (not against stale feature branches).
-5. **MVP alpha acceptance:** Whole team verifies installation, offline access, period save/edit/delete, daily-log save/edit/delete, persistence after reload, and clear next-period estimates.
+1. **Choose a static host** with HTTPS and an SPA rewrite, and deploy `main`.
+2. **Run the alpha checklist** (section 7) on the hosted build, on at least one Android and one iOS phone and a desktop browser. Record the results in an issue.
+3. **Close the open issues** (#6, #7, #9, #11, #12) whose acceptance criteria pass on `main`.
+4. **Improve predictions for irregular cycles and missed logs**, measured with the synthetic evaluation.
+5. **Design export, import and delete-all** before any public release.
 
 ## 6. Branch/PR conventions
 
-Suggested branches, each created from current `main`:
-
-| Branch | Owner | Purpose |
-| --- | --- | --- |
-| `feat/pwa-integration` | Jawmis | Merge PWA behavior without overwriting IndexedDB |
-| `feat/daily-log-storage` | Annifa | Dexie v2 + DailyLog repository/tests |
-| `feat/daily-log-ui` | Jawmis | Daily logging interface |
-| `research/prediction-evaluation` | snorlaxmc | Research reproducibility and evaluation |
-| `feat/local-predictions` | snorlaxmc + Nasimur | TypeScript prediction engine/tests |
-| `chore/docs-ci` | Nasimur | Documentation, CI and QA checklist |
-
-Each PR should state: linked issue(s), changes, migration/privacy impacts, commands tested, screenshots if UI changed, and known limitations. Avoid merging a PR into a feature branch and treating it as shipped in `main`.
+Create each branch from current `main` and name it by type: `feat/`, `fix/`, `chore/` or `research/` (see [CONTRIBUTING.md](CONTRIBUTING.md#branches)). Open pull requests against `main` and fill in the template in `docs/pull_request_template.md`: linked issue(s), what changed, migration and privacy impact, commands run, screenshots for UI changes, known limitations and docs. A PR merged into another feature branch is not shipped.
 
 ## 7. Shared alpha test checklist
+
+Run this on the hosted build, on real phones and at least one desktop browser. Automated tests and Chromium checks already cover most items, but none has been ticked on a real device yet.
+
 
 - [ ] Fresh install: app loads and calendar works.
 - [ ] Enter, edit and remove periods; invalid/overlapping dates rejected.
@@ -177,6 +176,7 @@ Each PR should state: linked issue(s), changes, migration/privacy impacts, comma
 - [ ] After initial online load, app shell and stored records work while offline.
 - [ ] Service-worker caches contain static assets only, not health records.
 - [ ] Predicted periods use local history and display uncertainty/insufficient data clearly.
+- [ ] Insights shows the fertile window, PMS days and pattern with their disclaimers, and a clear "not available yet" state without enough history.
 - [ ] No health data is sent to a backend or third-party service during core flows.
 - [ ] Automated build, typecheck and tests pass; manual mobile/browser checks documented.
 
@@ -188,4 +188,4 @@ A user can install or open TruePhase, record their period, log symptoms for a da
 
 ---
 
-**Next team sync:** Confirm task ownership, coordinate the DailyLog repository contract, decide the local-prediction baseline and set realistic milestone dates. Track progress in linked GitHub issues and PRs rather than duplicating status manually.
+**Next team sync:** Pick a host, assign the real-device checklist, and decide who takes the irregular-cycle and missed-log prediction work. Track progress in linked GitHub issues and PRs rather than duplicating status manually.

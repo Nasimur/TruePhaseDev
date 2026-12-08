@@ -86,14 +86,14 @@ interface DailyLog {
 
 ## Validation
 
-There are currently two period validators:
-
 | Module | Used by | Returns |
 | --- | --- | --- |
+| `models/validation.ts` (`isValidDate`, `isValidDailyLog`, `isValidPeriodRecord`, `canSavePeriod`) | `DailyLogRepository`, `DailyLogForm`, demo seeding | `boolean` |
 | `features/periods/periodValidation.ts` (`isValidPeriodRecord`, `validatePeriod`) | `PeriodRepository`, `CalendarPage` | Form error messages |
-| `models/validation.ts` (`isValidPeriodRecord`, `canSavePeriod`) | Tests only | `boolean` |
 
-They apply the same rules. Phase B will reconcile them into one source of truth so the rules can't drift apart. The likely approach is to keep the shared validators in `models/` and derive the form messages from them. `isValidDailyLog` exists only in `models/validation.ts`, and the daily-log repository should use it.
+Daily logs have a single validator, `isValidDailyLog`, shared by the form and the repository.
+
+Period records still have two validators that apply the same rules: the calendar and repository use `periodValidation.ts` because it returns messages for the form, while `models/validation.ts` is used by demo seeding and tests. Merging them, for example by deriving the form messages from the shared validator, is still open. Change both together until then.
 
 ## Errors
 
@@ -101,6 +101,8 @@ They apply the same rules. Phase B will reconcile them into one source of truth 
 | --- | --- |
 | `PeriodValidationError` | A record fails validation or overlaps another record. The message is suitable to show the user. |
 | `InvalidStoredPeriodError` | Data already in IndexedDB fails validation. The operation stops without writing, so nothing is overwritten. |
+| `DailyLogValidationError` | A daily log fails validation. Nothing is written. |
+| `InvalidStoredDailyLogError` | A stored daily log fails validation. It is never overwritten, and the form locks. |
 
 ## Storage limits
 

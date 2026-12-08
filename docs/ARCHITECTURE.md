@@ -2,11 +2,7 @@
 
 TruePhase is a local-first progressive web app (PWA). Everything runs in the browser: there is no TruePhase server, no account, and no backend API. Health data is stored on the user's device in IndexedDB, and predictions are calculated on the device.
 
-Each section below is marked with its status:
-
-- **On `main`**: merged and available.
-- **In review**: an open pull request.
-- **Planned**: agreed in [`plan.md`](../plan.md) but not yet built.
+Everything described here is on `main`. Work that is still planned is listed in [`plan.md`](../plan.md).
 
 ## Overview
 
@@ -16,7 +12,7 @@ Each section below is marked with its status:
 │   React UI (pages, calendar, forms)                             │
 │        │                         │                              │
 │        ▼                         ▼                              │
-│   Repositories              Prediction engine (on main)         │
+│   Repositories              Prediction + insights               │
 │   (validated CRUD)          pure TypeScript, no I/O             │
 │        │                                                        │
 │        ▼                                                        │
@@ -31,24 +27,26 @@ Each section below is marked with its status:
 
 ## Layers
 
-### UI: React + TypeScript + Vite (on `main`)
+### UI: React + TypeScript + Vite
 
 | Path | Responsibility |
 | --- | --- |
 | `frontend/src/main.tsx` | Mounts the app inside `BrowserRouter`. |
 | `frontend/src/app/` | Routes (`App.tsx`) and the responsive navigation shell (`AppShell.tsx`). |
-| `frontend/src/pages/` | Route components: Overview, Calendar, and placeholders for Insights and Settings. |
+| `frontend/src/pages/` | Route components: Overview (`/`), Calendar (`/calendar`), Insights (`/insights`), the unlinked Demo page (`/demo`) and a Settings placeholder. |
+| `frontend/src/features/dailyLogs/` | The daily log form shown under the calendar. |
+| `frontend/src/demo/` | The synthetic presentation profile and its opt-in seeding. See [DEMO_SETUP.md](DEMO_SETUP.md). |
 | `frontend/src/styles/` | Shared theme and responsive CSS. |
 
 Pages depend on repository **interfaces**, not on Dexie directly. For example, `CalendarPage` takes an optional `repository` prop that defaults to the IndexedDB implementation, so tests and future features can pass in a different one.
 
-### Domain models and validation (on `main`)
+### Domain models and validation
 
 - `frontend/src/models/types.ts` defines the shared `PeriodRecord` and `DailyLog` types.
 - `frontend/src/models/validation.ts` contains shared validators: `isValidDate`, `isValidPeriodRecord`, `isValidDailyLog` and `canSavePeriod`.
 - `frontend/src/features/periods/periodValidation.ts` contains the period validator the calendar uses. It returns error messages for the form.
 
-> **Known duplication:** period-record validation exists in both `models/validation.ts` and `features/periods/periodValidation.ts`. Phase B of the plan will reconcile them into one path. See [DATA_MODEL.md](DATA_MODEL.md#validation).
+> **Known duplication:** period-record validation still exists in both `models/validation.ts` and `features/periods/periodValidation.ts`. Daily logs use only `isValidDailyLog`. See [DATA_MODEL.md](DATA_MODEL.md#validation).
 
 ### Persistence: Dexie over IndexedDB
 
@@ -71,7 +69,7 @@ Pages depend on repository **interfaces**, not on Dexie directly. For example, `
 
 See [DATA_MODEL.md](DATA_MODEL.md) for fields, keys and migration rules.
 
-### Offline shell: service worker (in review, [PR #17](https://github.com/Nasimur/TruePhaseDev/pull/17))
+### Offline shell: service worker
 
 - `frontend/scripts/build-sw.mjs` runs after `vite build` and writes `dist/sw.js`. The worker's cache name is a hash of the list of built files.
 - **What it caches:** only the app shell (`/`, `index.html`, manifest, favicon, icons, and the built JS and CSS).
@@ -80,7 +78,7 @@ See [DATA_MODEL.md](DATA_MODEL.md) for fields, keys and migration rules.
 - It never reads or writes IndexedDB.
 - It is registered only in production builds (`import.meta.env.PROD`). `npm run dev` never registers it.
 
-### Prediction engine (on `main`, Phase D)
+### Prediction engine
 
 `frontend/src/features/predictions/predictNextPeriod.ts` is a pure TypeScript module. It takes validated `PeriodRecord[]` plus the local date and returns an estimate with a calibrated date range and confidence, or an "insufficient data" result. It does not import React or read IndexedDB itself. The calendar loads history through the repository, passes it to the engine, and displays the estimated start window separately from recorded periods. See [PREDICTIONS.md](PREDICTIONS.md).
 
@@ -90,7 +88,7 @@ See [DATA_MODEL.md](DATA_MODEL.md) for fields, keys and migration rules.
 
 ## Data flow
 
-### Saving a period (on `main`)
+### Saving a period
 
 1. The user selects dates in the `CalendarPage` form.
 2. The page validates the form, then calls `repository.save({ id, startDate, endDate })`. New records get their ID from `crypto.randomUUID()`.
@@ -108,11 +106,24 @@ No network request is made at any step.
 
 No network request is made at any step.
 
-### Opening the app offline (in review, [PR #17](https://github.com/Nasimur/TruePhaseDev/pull/17))
+### Opening the app offline
 
 1. The first online visit installs the service worker and caches the app shell.
 2. Later, while offline, a page load falls back to the cached `index.html`, and the JS and CSS load from the cache.
 3. The app reads records from IndexedDB as usual.
+
+Deep links such as `/calendar` or `/demo` load offline from the cached `index.html`. On a first online visit, the static host must serve `index.html` for any app path (an SPA rewrite).
+
+### Viewing Insights
+
+1. `InsightsPage` lists periods and daily logs through their repositories.
+2. It calls `predictNextPeriod`, then the pure functions in `cycleInsights.ts`, with the local date.
+3. It renders the results. Nothing is written and no network request is made.
+
+### Loading the demo profile
+
+1. On `/demo`, the user clicks **Load synthetic demo data**.
+2. `seedDemoData` validates the bundled `demoData.json`, then writes all periods and daily logs in one transaction. It refuses if either store already has data, so real records are never mixed with or replaced by demo data.
 
 ## Architecture decisions
 

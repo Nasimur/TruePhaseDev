@@ -1,5 +1,7 @@
 # TruePhase — DailyLog Schema Migration Fix (Phase B)
 
+> **Completed — kept for history.** Schema version 2 and the v1 → v2 migration test landed in [PR #19](https://github.com/Nasimur/TruePhaseDev/pull/19) and [PR #25](https://github.com/Nasimur/TruePhaseDev/pull/25). The UI follow-ups listed for Jawmis were done in [PR #26](https://github.com/Nasimur/TruePhaseDev/pull/26). The current state of the project is in [`plan.md`](../plan.md).
+
 **Updated:** December 2, 2026  
 **Repository:** https://github.com/Nasimur/TruePhaseDev  
 **Owner:** Annifa (`AnnifaGhanie`)  

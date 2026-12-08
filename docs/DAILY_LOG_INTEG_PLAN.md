@@ -1,5 +1,7 @@
 # TruePhase — Connect DailyLog UI to IndexedDB (Phase C2)
 
+> **Completed — kept for history.** Carried out in [PR #26](https://github.com/Nasimur/TruePhaseDev/pull/26). Hosted and real-device QA is still open and tracked in `plan.md`. The current state of the project is in [`plan.md`](../plan.md).
+
 **Prepared:** December 7, 2026  
 **Target:** Deployable alpha by **December 14, 2026**  
 **Repository:** https://github.com/Nasimur/TruePhaseDev  
