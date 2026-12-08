@@ -2,7 +2,7 @@
 
 A privacy-first, open-source menstrual cycle tracker. It's a progressive web app that works offline, keeps your records on your own device, and will estimate your next period without sending your data anywhere.
 
-> **Status:** alpha development. Period tracking, daily logs (pain, moods, energy, flow, notes) and next-period estimates work on-device and offline after the first visit. Hosted and real-device QA for the alpha is in progress. See [plan.md](plan.md).
+> **Status:** alpha development. Period tracking, daily logs (pain, moods, energy, flow, notes), next-period estimates and Insights (fertile window and PMS) work on-device and offline after the first visit. Hosted and real-device QA for the alpha is in progress. See [plan.md](plan.md).
 
 ## Quick start
 
@@ -22,6 +22,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for tests, branches and PR guidelines.
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the UI, storage, service worker and prediction engine fit together |
 | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | Fields, validation, date handling, schema migrations |
 | [docs/PREDICTIONS.md](docs/PREDICTIONS.md) | Prediction approach, research results, limitations |
+| [docs/INSIGHTS.md](docs/INSIGHTS.md) | Fertile window and PMS insights: method and limits |
 | [PRIVACY.md](PRIVACY.md) | What is stored, what leaves your device, data-loss risks |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Setup, conventions, review expectations |
 | [frontend/README.md](frontend/README.md) | Frontend commands and structure |

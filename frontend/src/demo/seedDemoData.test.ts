@@ -23,14 +23,14 @@ describe("presentation demo seeding", () => {
     const db = isolatedDb();
     const loaded = await loadPresentationDemoData(db);
     expect(loaded.periods).toBe(10);
-    expect(loaded.dailyLogs).toBe(36);
+    expect(loaded.dailyLogs).toBe(56);
     expect(await db.periods.count()).toBe(10);
-    expect(await db.dailyLogs.count()).toBe(36);
+    expect(await db.dailyLogs.count()).toBe(56);
     await expect(loadPresentationDemoData(db)).rejects.toThrow(
       /already has records/,
     );
     expect(await db.periods.count()).toBe(10);
-    expect(await db.dailyLogs.count()).toBe(36);
+    expect(await db.dailyLogs.count()).toBe(56);
   });
 
   it("refuses to seed even if only daily log records already exist", async () => {

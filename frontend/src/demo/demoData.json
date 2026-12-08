@@ -1,6 +1,6 @@
 {
   "datasetId": "truephase-presentation-demo-v1",
-  "label": "Sample Profile \u2014 Synthetic Demo",
+  "label": "Sample Profile — Synthetic Demo",
   "disclaimer": "Fictional data for presentation and testing only; not a real person or medical record.",
   "periods": [
     {
@@ -80,6 +80,22 @@
       "notes": "Feeling more comfortable and energetic."
     },
     {
+      "date": "2026-04-07",
+      "painLevel": 3,
+      "moods": ["irritable"],
+      "energy": "medium",
+      "flow": "none",
+      "notes": "Bloated and a bit short-tempered."
+    },
+    {
+      "date": "2026-04-09",
+      "painLevel": 4,
+      "moods": ["anxious"],
+      "energy": "low",
+      "flow": "none",
+      "notes": "Lower back ache; tired by mid-afternoon."
+    },
+    {
       "date": "2026-04-10",
       "painLevel": 6,
       "moods": ["irritable"],
@@ -102,6 +118,22 @@
       "energy": "high",
       "flow": "light",
       "notes": "Feeling more comfortable and energetic."
+    },
+    {
+      "date": "2026-05-06",
+      "painLevel": 2,
+      "moods": ["irritable"],
+      "energy": "medium",
+      "flow": "none",
+      "notes": "Craving salty snacks."
+    },
+    {
+      "date": "2026-05-08",
+      "painLevel": 4,
+      "moods": ["sad"],
+      "energy": "low",
+      "flow": "none",
+      "notes": "Tender breasts and low mood."
     },
     {
       "date": "2026-05-10",
@@ -128,6 +160,22 @@
       "notes": "Feeling more comfortable and energetic."
     },
     {
+      "date": "2026-06-03",
+      "painLevel": 3,
+      "moods": ["anxious", "irritable"],
+      "energy": "low",
+      "flow": "none",
+      "notes": "Headache and trouble sleeping."
+    },
+    {
+      "date": "2026-06-05",
+      "painLevel": 4,
+      "moods": ["irritable"],
+      "energy": "low",
+      "flow": "none",
+      "notes": "Bloating and mild cramps starting."
+    },
+    {
       "date": "2026-06-07",
       "painLevel": 6,
       "moods": ["sad"],
@@ -150,6 +198,30 @@
       "energy": "high",
       "flow": "light",
       "notes": "Feeling more comfortable and energetic."
+    },
+    {
+      "date": "2026-06-20",
+      "painLevel": 0,
+      "moods": ["happy"],
+      "energy": "high",
+      "flow": "none",
+      "notes": "Great run this morning."
+    },
+    {
+      "date": "2026-07-02",
+      "painLevel": 2,
+      "moods": ["sad"],
+      "energy": "medium",
+      "flow": "none",
+      "notes": "Feeling a bit flat."
+    },
+    {
+      "date": "2026-07-04",
+      "painLevel": 3,
+      "moods": ["irritable"],
+      "energy": "low",
+      "flow": "none",
+      "notes": "Tired and irritable."
     },
     {
       "date": "2026-07-06",
@@ -176,6 +248,22 @@
       "notes": "Feeling more comfortable and energetic."
     },
     {
+      "date": "2026-08-02",
+      "painLevel": 3,
+      "moods": ["anxious"],
+      "energy": "medium",
+      "flow": "none",
+      "notes": "Bloated; skipped the gym."
+    },
+    {
+      "date": "2026-08-04",
+      "painLevel": 4,
+      "moods": ["irritable", "sad"],
+      "energy": "low",
+      "flow": "none",
+      "notes": "Cramps starting; early night."
+    },
+    {
       "date": "2026-08-06",
       "painLevel": 6,
       "moods": ["calm"],
@@ -198,6 +286,30 @@
       "energy": "high",
       "flow": "light",
       "notes": "Feeling more comfortable and energetic."
+    },
+    {
+      "date": "2026-08-20",
+      "painLevel": 1,
+      "moods": ["calm"],
+      "energy": "high",
+      "flow": "none",
+      "notes": "Relaxed weekend."
+    },
+    {
+      "date": "2026-08-31",
+      "painLevel": 2,
+      "moods": ["irritable"],
+      "energy": "medium",
+      "flow": "none",
+      "notes": "Craving sweets."
+    },
+    {
+      "date": "2026-09-02",
+      "painLevel": 4,
+      "moods": ["anxious"],
+      "energy": "low",
+      "flow": "none",
+      "notes": "Tender breasts and headache."
     },
     {
       "date": "2026-09-04",
@@ -224,6 +336,22 @@
       "notes": "Feeling more comfortable and energetic."
     },
     {
+      "date": "2026-09-30",
+      "painLevel": 3,
+      "moods": ["sad"],
+      "energy": "low",
+      "flow": "none",
+      "notes": "Low energy all day."
+    },
+    {
+      "date": "2026-10-02",
+      "painLevel": 4,
+      "moods": ["irritable"],
+      "energy": "low",
+      "flow": "none",
+      "notes": "Bloating and lower back ache."
+    },
+    {
       "date": "2026-10-04",
       "painLevel": 6,
       "moods": ["irritable"],
@@ -246,6 +374,30 @@
       "energy": "high",
       "flow": "light",
       "notes": "Feeling more comfortable and energetic."
+    },
+    {
+      "date": "2026-10-15",
+      "painLevel": 0,
+      "moods": ["happy", "calm"],
+      "energy": "high",
+      "flow": "none",
+      "notes": "Productive day, felt good."
+    },
+    {
+      "date": "2026-10-28",
+      "painLevel": 3,
+      "moods": ["anxious"],
+      "energy": "medium",
+      "flow": "none",
+      "notes": "Restless sleep."
+    },
+    {
+      "date": "2026-10-30",
+      "painLevel": 4,
+      "moods": ["irritable", "sad"],
+      "energy": "low",
+      "flow": "none",
+      "notes": "Mild cramps and low mood."
     },
     {
       "date": "2026-11-01",
@@ -294,6 +446,14 @@
       "energy": "high",
       "flow": "none",
       "notes": "Feeling well ahead of the next cycle."
+    },
+    {
+      "date": "2026-11-28",
+      "painLevel": 4,
+      "moods": ["irritable"],
+      "energy": "low",
+      "flow": "none",
+      "notes": "Bloated and tired; cramps starting."
     },
     {
       "date": "2026-11-30",
