@@ -27,3 +27,7 @@ On macOS or Linux use `.venv/bin/python` instead. Pass `--data path/to/file.csv`
 ## Next-period predictor
 
 `predictor.py` learns from the Kaggle data and predicts the next period from input in the frontend's `PeriodRecord` format. See [PREDICTOR.md](PREDICTOR.md) for how it works.
+
+## Synthetic dataset
+
+`synthetic_data.py` generates made-up histories in `data/synthetic/`, shaped by summaries of the Kaggle data: regular, variable and irregular cycles, short histories, missed logs and corrected typing mistakes. Each history includes its hidden next start date, so predictions can be scored. The dataset is committed and contains no real health data. See [data/synthetic/README.md](data/synthetic/README.md).
