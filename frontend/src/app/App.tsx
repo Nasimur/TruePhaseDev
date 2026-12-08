@@ -4,6 +4,7 @@ import { OverviewPage } from "../pages/OverviewPage";
 import { ComingSoonPage } from "../pages/ComingSoonPage";
 import { CalendarPage } from "../pages/CalendarPage";
 import { DemoPage } from "../pages/DemoPage";
+import { InsightsPage } from "../pages/InsightsPage";
 
 export function App() {
   return (
@@ -11,7 +12,7 @@ export function App() {
       <Route element={<AppShell />}>
         <Route index element={<OverviewPage />} />
         <Route path="calendar" element={<CalendarPage />} />
-        <Route path="insights" element={<ComingSoonPage kind="insights" />} />
+        <Route path="insights" element={<InsightsPage />} />
         <Route path="settings" element={<ComingSoonPage kind="settings" />} />
         {/* Not linked anywhere: presenters open /demo directly. */}
         <Route path="demo" element={<DemoPage />} />

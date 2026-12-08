@@ -1126,3 +1126,202 @@ h2 {
     font-size: 12px;
   }
 }
+
+/* Insights: fertile window, PMS and cycle timeline */
+.insight-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.insight-card {
+  position: relative;
+  padding: 24px;
+  border: 1px solid #f0e7e3;
+  border-radius: 18px;
+  background: #fffdfb;
+  box-shadow: 0 6px 24px #69545d08;
+}
+.insight-card h2 {
+  margin: 4px 0 6px;
+  font-size: 22px;
+}
+.insight-icon {
+  float: right;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+}
+.insight-icon.fertile {
+  color: #3f7a62;
+  background: #e5f3ec;
+}
+.insight-icon.pms {
+  color: #80649c;
+  background: #eee4f5;
+}
+.insight-status {
+  display: inline-block;
+  margin: 0 0 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6f5f68;
+  background: #f3eef0;
+}
+.insight-status.current {
+  color: #7a2f4e;
+  background: #fbe3ec;
+}
+.insight-detail {
+  margin: 0 0 12px;
+  color: #5d5259;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.insight-caution {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  color: #704b5b;
+  background: #fff3df;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.insight-subheading {
+  margin: 18px 0 8px;
+  font-size: 15px;
+}
+.insight-footnote {
+  margin: 0 0 12px;
+  color: #887b8c;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.insight-disclaimer {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid #f0e7e3;
+  color: #7c6f78;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.insight-disclaimer svg {
+  vertical-align: -2px;
+}
+.pattern-table {
+  width: 100%;
+  margin-bottom: 10px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.pattern-table caption {
+  margin-bottom: 6px;
+  color: #887b8c;
+  font-size: 12px;
+  text-align: left;
+}
+.pattern-table th,
+.pattern-table td {
+  padding: 7px 4px;
+  border-bottom: 1px solid #f3ecea;
+  text-align: right;
+}
+.pattern-table th[scope="row"],
+.pattern-table thead th:first-child {
+  text-align: left;
+  font-weight: 500;
+}
+.pattern-table thead th {
+  color: #887b8c;
+  font-size: 12px;
+  font-weight: 600;
+}
+.timeline-card {
+  margin-bottom: 20px;
+}
+.timeline-card h2 {
+  font-size: 18px;
+}
+.cycle-track {
+  position: relative;
+  height: 26px;
+  margin: 16px 0 6px;
+  border-radius: 999px;
+  background: #f4efec;
+  overflow: hidden;
+}
+.cycle-segment {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.cycle-segment.period,
+.legend-swatch.period {
+  background: #d98ba5;
+}
+.cycle-segment.fertile,
+.legend-swatch.fertile {
+  background: #a9d8c2;
+}
+.cycle-segment.ovulation,
+.legend-swatch.ovulation {
+  background: #3f7a62;
+}
+.cycle-segment.pms,
+.legend-swatch.pms {
+  background: #c9b3dd;
+}
+.cycle-segment.next-period,
+.legend-swatch.next-period {
+  background: repeating-linear-gradient(
+    135deg,
+    #f2c4d3 0 5px,
+    #e8a9be 5px 10px
+  );
+}
+.cycle-today {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 3px;
+  margin-left: -1px;
+  background: #332d32;
+}
+.legend-swatch.today {
+  background: #332d32;
+}
+.cycle-track-ends {
+  display: flex;
+  justify-content: space-between;
+  color: #887b8c;
+  font-size: 12px;
+}
+.cycle-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  color: #5d5259;
+  font-size: 13px;
+}
+.cycle-legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.legend-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex: none;
+}
+@media (max-width: 800px) {
+  .insight-grid {
+    grid-template-columns: 1fr;
+  }
+}

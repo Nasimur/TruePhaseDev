@@ -1,13 +1,7 @@
-import { ArrowLeft, ChartNoAxesCombined, Settings2 } from "lucide-react";
+import { ArrowLeft, Settings2 } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const content = {
-  insights: {
-    title: "Insights are on their way",
-    description:
-      "Your patterns will appear here once tracking and insights are ready.",
-    icon: ChartNoAxesCombined,
-  },
   settings: {
     title: "Settings are on their way",
     description: "Your preferences will live here as TruePhase grows.",
