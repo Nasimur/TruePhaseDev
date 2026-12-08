@@ -54,14 +54,14 @@ describe("InsightsPage with the demo profile", () => {
     renderPage(periods, logs);
 
     const fertile = await screen.findByRole("heading", {
-      name: "Dec 10 – Dec 15",
+      name: "Dec 9 – Dec 14",
     });
     const fertileCard = fertile.closest("section")!;
     expect(within(fertileCard).getByText("Upcoming")).toBeTruthy();
-    expect(fertileCard.textContent).toContain("December 15, 2026");
+    expect(fertileCard.textContent).toContain("December 14, 2026");
     expect(fertileCard.textContent).toContain("not birth control");
 
-    const pms = screen.getByRole("heading", { name: "Dec 24 – Dec 28" });
+    const pms = screen.getByRole("heading", { name: "Dec 23 – Dec 27" });
     const pmsCard = pms.closest("section")!;
     const table = within(pmsCard).getByRole("table");
     const painRow = within(table).getByRole("row", { name: /Average pain/ });
@@ -82,11 +82,11 @@ describe("InsightsPage with the demo profile", () => {
       .getAllByRole("listitem")
       .map((item) => item.textContent);
     expect(items).toEqual([
-      "Period: Nov 30 – Dec 4",
-      "Fertile window: Dec 10 – Dec 15",
-      "Estimated ovulation: December 15, 2026",
-      "PMS days: Dec 24 – Dec 28",
-      "Next period range: Dec 27 – Dec 31",
+      "Period: Nov 27 – Nov 30",
+      "Fertile window: Dec 9 – Dec 14",
+      "Estimated ovulation: December 14, 2026",
+      "PMS days: Dec 23 – Dec 27",
+      "Next period range: Dec 26 – Dec 30",
       "Today: December 8, 2026",
     ]);
   });
@@ -94,7 +94,7 @@ describe("InsightsPage with the demo profile", () => {
   it("marks the fertile window as happening now on the showcase date", async () => {
     renderPage(periods, logs, "2026-12-14");
     const fertile = await screen.findByRole("heading", {
-      name: "Dec 10 – Dec 15",
+      name: "Dec 9 – Dec 14",
     });
     expect(
       within(fertile.closest("section")!).getByText("Happening now"),

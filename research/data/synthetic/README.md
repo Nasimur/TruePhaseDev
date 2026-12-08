@@ -109,4 +109,4 @@ Current model (`results/prediction_model.json`), seed 8:
 - The shape comes from one small study (159 people with fairly regular cycles), so the `regular` and `variable` groups inherit its population. The `irregular` scenario is a modelling assumption, not fitted to data.
 - Cycles are independent apart from a small lag-1 correlation. There are no slow trends, such as cycles shortening with age.
 - Period length is drawn independently of the cycle that follows it.
-- There are no daily logs. Add them here if a future prediction feature uses them.
+- There are no daily logs. Add them here if a future prediction feature uses them. The app's presentation demo adds fictional logs to one of these people with `build_demo_profile.py` (see `docs/DEMO_SETUP.md`).

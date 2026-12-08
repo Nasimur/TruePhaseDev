@@ -31,3 +31,5 @@ On macOS or Linux use `.venv/bin/python` instead. Pass `--data path/to/file.csv`
 ## Synthetic dataset
 
 `synthetic_data.py` generates made-up histories in `data/synthetic/`, shaped by summaries of the Kaggle data: regular, variable and irregular cycles, short histories, missed logs and corrected typing mistakes. Each history includes its hidden next start date, so predictions can be scored. The dataset is committed and contains no real health data. See [data/synthetic/README.md](data/synthetic/README.md).
+
+`build_demo_profile.py` turns one synthetic person into the app's presentation demo profile, adding fictional daily logs. See [docs/DEMO_SETUP.md](../docs/DEMO_SETUP.md#rebuilding-the-profile).
