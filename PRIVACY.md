@@ -16,7 +16,7 @@ TruePhase does **not** ask for your name, email, age, weight, pregnancy history 
 
 ## What leaves your device
 
-- **Your health data:** nothing. Period records and daily logs are never uploaded by TruePhase. Predictions are calculated in your browser.
+- **Your health data:** nothing. Period records and daily logs are never uploaded by TruePhase. Next-period estimates and Insights (fertile window, PMS days and your PMS pattern) are calculated in your browser and are not stored separately.
 - **App files:** your browser downloads them from wherever the app is hosted, like any website. The host can see ordinary web-server information such as your IP address and when you loaded the page. It cannot see your records.
 - **No third-party requests:** the app loads only its own files, with no external fonts, scripts or images.
 - **No analytics, advertising, tracking pixels or telemetry.**
@@ -50,7 +50,7 @@ The following will be in place before TruePhase is released publicly:
 
 ## Not medical advice
 
-Cycle predictions, once added, are estimates based on your past records. They are not suitable for contraception, planning or avoiding pregnancy, or diagnosing any condition. Talk to a healthcare professional about health concerns.
+Next-period estimates, the fertile window and PMS insights are estimates based on your past records. They are not suitable for contraception, planning or avoiding pregnancy, or diagnosing any condition. The fertile window is **not birth control**. Talk to a healthcare professional about health concerns.
 
 ## Questions
 

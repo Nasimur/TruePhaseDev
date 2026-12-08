@@ -1,5 +1,7 @@
 # Plan: Merge predictor and daily log UI into `main`
 
+> **Completed — kept for history.** Carried out in [PR #23](https://github.com/Nasimur/TruePhaseDev/pull/23) (with [PR #22](https://github.com/Nasimur/TruePhaseDev/pull/22)), followed by [PR #24](https://github.com/Nasimur/TruePhaseDev/pull/24) and [PR #25](https://github.com/Nasimur/TruePhaseDev/pull/25). The current state of the project is in [`plan.md`](../plan.md).
+
 **Date:** December 2, 2026
 **Repository:** [Nasimur/TruePhaseDev](https://github.com/Nasimur/TruePhaseDev)
 **Base:** `main` at `ee13997` (Merge pull request #18, `chore/docs-ci`)

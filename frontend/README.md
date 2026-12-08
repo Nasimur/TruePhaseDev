@@ -1,6 +1,6 @@
 # TruePhase
 
-TruePhase is a local-first cycle tracking app. The frontend uses React, TypeScript, Vite, and IndexedDB for period records.
+TruePhase is a local-first cycle tracking app. The frontend uses React, TypeScript, Vite, and IndexedDB (through Dexie) for period records and daily logs. Next-period estimates and Insights are calculated in the browser.
 
 ## Getting started
 
@@ -51,13 +51,29 @@ If the app shows a stale or broken version, open the browser's site settings or 
 
 ## App structure
 
+| Route | Page |
+| --- | --- |
+| `/` | Overview |
+| `/calendar` | Period entry, daily logs and the next-period estimate |
+| `/insights` | Cycle timeline, fertile window, PMS days and PMS pattern |
+| `/demo` | Loads the synthetic presentation profile. Nothing links to it; see [docs/DEMO_SETUP.md](../docs/DEMO_SETUP.md). |
+| `/settings` | Placeholder |
+
 - `src/app/` owns routes and the responsive navigation shell.
-- `src/pages/` holds route components. Insights and settings remain placeholders for later issues.
-- `src/features/periods/` holds calendar date helpers, form validation, the Dexie database, and the `PeriodRepository` and `DailyLogRepository` contracts with their IndexedDB implementations.
+- `src/pages/` holds the route components above.
+- `src/features/periods/` holds calendar date helpers, period form validation, the Dexie database, and the `PeriodRepository` and `DailyLogRepository` contracts with their IndexedDB implementations.
 - `src/features/dailyLogs/` holds the daily log form shown under the calendar.
+- `src/features/predictions/` holds the pure next-period engine. See [docs/PREDICTIONS.md](../docs/PREDICTIONS.md).
+- `src/features/insights/` holds the pure fertile-window, PMS and timeline calculations. See [docs/INSIGHTS.md](../docs/INSIGHTS.md).
+- `src/demo/` holds the synthetic demo profile and its opt-in seeding.
+- `src/models/` holds the shared `PeriodRecord` and `DailyLog` types and validators. `isValidDailyLog` is used by both the daily log form and its repository.
 - `src/styles/` holds the shared theme and responsive styles.
-- `src/models/` contains the team's shared data models.
 
 Period records and daily logs are stored in this browser's IndexedDB database and remain available after reloads. Browser storage can be cleared and is not an encrypted backup; avoid using a shared device for sensitive entries. Health data is not sent to a server.
 
-The shared `PeriodRecord` type is used by the calendar. `Mood` and `Energy` definitions were added to the existing model types so the frontend can typecheck that import. The separate `src/models/validation.ts` work is still in progress; it is not used by this calendar form. Once it is complete, its validators can replace the local period form checks.
+## Deploying
+
+Any static host works: upload `dist/` after `npm run build`. Two requirements:
+
+- **HTTPS**, so the service worker and installation work.
+- **An SPA rewrite** that serves `index.html` for unknown paths, so `/calendar`, `/insights` and `/demo` load on a first visit or a reload. No host has been chosen yet.
