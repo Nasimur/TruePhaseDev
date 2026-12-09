@@ -78,25 +78,33 @@ Any static host works: upload `dist/` after `npm run build`. It needs:
 - **HTTPS**, so the service worker and installation work.
 - **An SPA fallback** that serves `index.html` for app paths, so `/calendar`, `/insights`, `/settings` and `/demo` load on a first visit or a reload.
 
-### Cloudflare Pages
+### Cloudflare Workers
+
+The site is deployed as a Cloudflare Worker that only serves static assets. `wrangler.jsonc` tells Cloudflare to upload `dist/` and to serve `index.html` for app paths (`not_found_handling: "single-page-application"`). No Worker code runs.
+
+In the dashboard, under the Worker's **Settings → Build**:
 
 | Setting | Value |
 | --- | --- |
 | Root directory | `frontend` |
 | Build command | `npm run build` |
-| Build output directory | `dist` |
+| Deploy command | `npx wrangler deploy` |
+| Non-production branch deploy command | `npx wrangler preview` (needs the `previews` block in `wrangler.jsonc`) |
 | Environment variable | `NODE_VERSION` = `22` |
 
-- **SPA fallback:** nothing to configure. Pages serves `index.html` for unknown paths when the site has no top-level `404.html`, and `dist/` has none. Don't add one. (On Workers static assets instead of Pages, set `not_found_handling = "single-page-application"`.)
-- **Headers:** `public/_headers` is copied into `dist/` and applied by Pages:
+The `name` in `wrangler.jsonc` must match the Worker's name (`truephasedev`). `wrangler.jsonc` also runs `npm run build` before every deploy, so `dist/` is always fresh even if the dashboard build command is empty. Without that, Cloudflare would upload the source folder and the site would render blank.
+
+To deploy by hand instead: `npm run build && npx wrangler deploy` (needs `wrangler login` or a `CLOUDFLARE_API_TOKEN`).
+
+- **Headers:** `public/_headers` is copied into `dist/` and applied by Cloudflare:
   - a Content Security Policy that only allows the app's own files, so the browser blocks any third-party request
   - `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, a restrictive `Permissions-Policy`, and no framing
   - long caching for hashed `/assets/*`, and `no-cache` for `sw.js`, `index.html` and the manifest so updates are picked up
 - **Keep these Cloudflare features off:** Web Analytics, Rocket Loader, Email Address Obfuscation and anything else that injects scripts. They would break the privacy promise, and the CSP would block them anyway.
-- **Preview deployments** each get their own `*.pages.dev` address. Browser storage is per address, so records (including the demo profile) don't carry between previews and production.
+- **Preview builds** get their own address. Browser storage is per address, so records (including the demo profile) don't carry between previews and production.
 
 After the first deploy, check:
 
-1. Open `https://<site>/demo` directly in a private window. It should load, not 404.
+1. Open `https://<site>/demo` (the `*.workers.dev` address or a preview) directly in a private window. It should load, not 404.
 2. In DevTools → Network, the response headers include `content-security-policy`, and the Console shows no CSP errors.
 3. Load the app, go offline, and reload `/calendar`. It should still open with your records.

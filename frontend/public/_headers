@@ -1,4 +1,4 @@
-# Cloudflare Pages response headers. See docs in frontend/README.md#deploying.
+# Cloudflare static-assets response headers (Workers or Pages). See docs in frontend/README.md#deploying.
 # The CSP only allows the app's own files, which enforces PRIVACY.md's
 # "no third-party requests" in the browser. If a host feature injects a script
 # (Web Analytics, Rocket Loader, email obfuscation), the browser will block it.

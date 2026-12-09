@@ -18,7 +18,7 @@ TruePhase does **not** ask for your name, email, age, weight, pregnancy history 
 ## What leaves your device
 
 - **Your health data:** nothing. Period records and daily logs are never uploaded by TruePhase. Next-period estimates and Insights (fertile window, PMS days and your PMS pattern) are calculated in your browser and are not stored separately.
-- **App files:** your browser downloads them from the app's host, Cloudflare Pages, like any website. The host can see ordinary web-server information such as your IP address and when you loaded the page. It cannot see your records.
+- **App files:** your browser downloads them from the app's host, Cloudflare, like any website. The host can see ordinary web-server information such as your IP address and when you loaded the page. It cannot see your records.
 - **No third-party requests:** the app loads only its own files, with no external fonts, scripts or images. The site's security policy tells your browser to block any other request.
 - **No analytics, advertising, tracking pixels or telemetry.**
 

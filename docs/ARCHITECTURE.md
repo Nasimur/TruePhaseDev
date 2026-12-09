@@ -22,7 +22,7 @@ Everything described here is on `main`. Work that is still planned is listed in 
 └─────────────────────────────────────────────────────────────────┘
               │
               ▼
-     Static host: Cloudflare Pages (HTML, JS, CSS, icons). It never receives health data.
+     Static host: Cloudflare Workers static assets (HTML, JS, CSS, icons). It never receives health data.
 ```
 
 ## Layers
@@ -73,8 +73,8 @@ See [DATA_MODEL.md](DATA_MODEL.md) for fields, keys and migration rules.
 ### Offline shell: service worker
 
 - `frontend/scripts/build-sw.mjs` runs after `vite build` and writes `dist/sw.js`. The worker's cache name is a hash of the list of built files.
-- **What it caches:** only the app shell (`/`, `index.html`, manifest, favicon, icons, and the built JS and CSS).
-- **Page loads:** it tries the network first and falls back to the cached `index.html`. Static files come from the cache first.
+- **What it caches:** only the app shell (`/`, manifest, favicon, icons, and the built JS and CSS). It deliberately doesn't cache `/index.html`, because Cloudflare redirects that path to `/`, and a cached redirect can't answer a page load.
+- **Page loads:** it tries the network first and falls back to the cached app shell (`/`). Static files come from the cache first.
 - **What it leaves alone:** requests to other origins, non-GET requests and `/api/` paths.
 - It never reads or writes IndexedDB.
 - It is registered only in production builds (`import.meta.env.PROD`). `npm run dev` never registers it.
@@ -110,10 +110,10 @@ No network request is made at any step.
 ### Opening the app offline
 
 1. The first online visit installs the service worker and caches the app shell.
-2. Later, while offline, a page load falls back to the cached `index.html`, and the JS and CSS load from the cache.
+2. Later, while offline, a page load falls back to the cached app shell, and the JS and CSS load from the cache.
 3. The app reads records from IndexedDB as usual.
 
-Deep links such as `/calendar` or `/demo` load offline from the cached `index.html`. On a first online visit, the static host must serve `index.html` for any app path (an SPA rewrite).
+Deep links such as `/calendar` or `/demo` load offline from the cached app shell. On a first online visit, the static host must serve `index.html` for any app path (an SPA rewrite).
 
 ### Viewing Insights
 
