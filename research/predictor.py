@@ -40,6 +40,15 @@ CONFIDENCE_TOLERANCE_DAYS = 2  # confidence = chance the start lands within +/- 
 CONFIDENCE_LEVELS = ((0.75, "high"), (0.55, "medium"), (0.0, "low"))
 MIN_CALIBRATION_ROWS = 30  # smaller groups fall back to a broader group
 MIN_IMPROVEMENT_DAYS = 0.05  # the weighted model must beat the median by this to be selected
+# Missed logs: a gap of about 2x or 3x the usual cycle, in an otherwise steady history, is treated as
+# periods that were never logged and left out (see "Missed logs and personal ranges" in PREDICTOR.md).
+MISSED_LOG_MIN_OTHER_CYCLES = 3  # need this many other cycles to know what "usual" is
+MISSED_LOG_MAX_SPREAD_DAYS = 4  # only for steady histories; irregular ones keep every gap
+MISSED_LOG_TOLERANCE_DAYS = 3  # |gap - m x usual| must be within this + m x spread
+# Personal ranges: when someone's cycles vary a lot, the window is at least this x their own spread.
+LONG_WINDOW_CYCLES = 12  # cycles used to measure a person's longer-term variability
+VARIABLE_SPREAD_DAYS = 4  # above this spread the history counts as variable ("high" band)
+PERSONAL_RANGE_FACTOR = 1.2
 FOLDS, PERMUTATION_REPEATS, SEED = 5, 10, 42
 SYNTHETIC_ANCHOR = date(2000, 1, 1)  # Kaggle rows have lengths, not dates; histories start here
 
@@ -115,10 +124,11 @@ def parse_input(payload: Any, today: str | None = None) -> PredictionInput:
 
 @dataclass(frozen=True)
 class CycleHistory:
-    valid_cycles: tuple[int, ...]  # oldest -> newest, within the plausible range
-    excluded_cycles: int
+    valid_cycles: tuple[int, ...]  # oldest -> newest, within the plausible range, likely missed logs removed
+    excluded_cycles: int  # gaps outside the plausible range
     period_lengths: tuple[int, ...]  # completed periods only, inclusive day counts
     last_start: date
+    missed_logs: int = 0  # gaps left out because they look like 2-3 cycles with periods not logged
 
     @property
     def recent(self) -> tuple[int, ...]:
@@ -128,13 +138,42 @@ class CycleHistory:
     def spread(self) -> float:
         return float(np.std(self.recent, ddof=1)) if len(self.recent) > 1 else 0.0
 
+    @property
+    def long_spread(self) -> float:
+        """Standard deviation of the last LONG_WINDOW_CYCLES cycles: a steadier view of variability."""
+        window = self.valid_cycles[-LONG_WINDOW_CYCLES:]
+        return float(np.std(window, ddof=1)) if len(window) > 1 else 0.0
+
+    @property
+    def personal_spread(self) -> float:
+        return max(self.spread, self.long_spread)
+
+
+def round_half_up(value: float) -> int:
+    """Python's round() rounds halves to even; Math.round in TypeScript rounds them up. Match TypeScript."""
+    return math.floor(value + 0.5)
+
+
+def looks_like_missed_log(gap: int, others: Sequence[int]) -> bool:
+    """True when `gap` is about 2 or 3 of this person's usual cycles, so 1-2 periods were probably not logged."""
+    if len(others) < MISSED_LOG_MIN_OTHER_CYCLES:
+        return False
+    usual, spread = median(others), float(np.std(others, ddof=1))
+    multiple = round_half_up(gap / usual)
+    return (
+        spread <= MISSED_LOG_MAX_SPREAD_DAYS
+        and multiple >= 2
+        and abs(gap - multiple * usual) <= MISSED_LOG_TOLERANCE_DAYS + multiple * spread
+    )
+
 
 def summarize(periods: Sequence[Period]) -> CycleHistory:
     starts = [p.start for p in periods]
     lengths = [(b - a).days for a, b in zip(starts, starts[1:])]
-    valid = tuple(n for n in lengths if MIN_CYCLE_DAYS <= n <= MAX_CYCLE_DAYS)
+    plausible = [n for n in lengths if MIN_CYCLE_DAYS <= n <= MAX_CYCLE_DAYS]
+    kept = tuple(n for i, n in enumerate(plausible) if not looks_like_missed_log(n, plausible[:i] + plausible[i + 1 :]))
     period_lengths = tuple((p.end - p.start).days + 1 for p in periods if p.end is not None)
-    return CycleHistory(valid, len(lengths) - len(valid), period_lengths, starts[-1])
+    return CycleHistory(kept, len(lengths) - len(plausible), period_lengths, starts[-1], len(plausible) - len(kept))
 
 
 # --------------------------------------------------------------------------- features
@@ -243,9 +282,9 @@ def spread_band(spread: float) -> str:
     return "low" if spread <= 2 else "medium" if spread <= 4 else "high"
 
 
-def calibration_keys(history: CycleHistory) -> list[str]:
+def calibration_keys(history: CycleHistory, spread: float | None = None) -> list[str]:
     """Most specific group first; lookups fall back to broader groups."""
-    h, s = history_band(len(history.valid_cycles)), spread_band(history.spread)
+    h, s = history_band(len(history.valid_cycles)), spread_band(history.spread if spread is None else spread)
     return [f"{h}|{s}", f"{h}|*", "*|*"]
 
 
@@ -267,8 +306,8 @@ def build_calibration(keys: Sequence[list[str]], errors: np.ndarray) -> dict[str
     return table
 
 
-def lookup_calibration(table: Mapping[str, dict], history: CycleHistory) -> tuple[str, dict]:
-    for key in calibration_keys(history):
+def lookup_calibration(table: Mapping[str, dict], history: CycleHistory, spread: float | None = None) -> tuple[str, dict]:
+    for key in calibration_keys(history, spread):
         if key in table and (table[key]["rows"] >= MIN_CALIBRATION_ROWS or key == "*|*"):
             return key, table[key]
     raise KeyError("Calibration table has no '*|*' entry; retrain the model.")
@@ -302,11 +341,22 @@ def predict_next_period(payload: Any, model: Mapping[str, Any], today: str | Non
     estimator = LinearEstimator.from_json(model["estimators"][model["selectedMethod"]])
     length = int(round_days(estimator.predict(history, data.optional)))
     next_start = history.last_start + timedelta(days=length)
-    group, calibration = lookup_calibration(model["calibration"], history)
+    # A variable history (recent or over the last 12 cycles) uses the variable calibration group, and its
+    # window is widened to cover the person's own spread: the Kaggle table alone is too narrow for them.
+    variable = history.personal_spread > VARIABLE_SPREAD_DAYS
+    group, calibration = lookup_calibration(
+        model["calibration"], history, history.personal_spread if variable else None
+    )
     half_width = calibration["halfWidthDays"]
+    if variable:
+        half_width = max(half_width, round_half_up(PERSONAL_RANGE_FACTOR * history.personal_spread))
     score = calibration["confidence"]
 
     excluded = f"; {history.excluded_cycles} unusual gap(s) left out" if history.excluded_cycles else ""
+    if history.missed_logs:
+        excluded += f"; {history.missed_logs} likely missed log(s) left out"
+    if variable:
+        excluded += "; widened for variable cycles"
     return {
         "kind": "estimate",
         "nextStartDate": next_start.isoformat(),
@@ -418,6 +468,16 @@ def train(csv_path: Path) -> dict:
             "recentCycles": RECENT_CYCLES,
             "windowQuantile": WINDOW_QUANTILE,
             "confidenceToleranceDays": CONFIDENCE_TOLERANCE_DAYS,
+            "missedLog": {
+                "minOtherCycles": MISSED_LOG_MIN_OTHER_CYCLES,
+                "maxSpreadDays": MISSED_LOG_MAX_SPREAD_DAYS,
+                "toleranceDays": MISSED_LOG_TOLERANCE_DAYS,
+            },
+            "personalRange": {
+                "longWindowCycles": LONG_WINDOW_CYCLES,
+                "variableSpreadDays": VARIABLE_SPREAD_DAYS,
+                "factor": PERSONAL_RANGE_FACTOR,
+            },
         },
         "selectedMethod": selected,
         "estimators": {"median": MEDIAN_ESTIMATOR.to_json(), "weighted": final.to_json()},
