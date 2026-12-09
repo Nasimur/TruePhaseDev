@@ -3,7 +3,6 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  Plus,
   Sparkles,
   Trash2,
 } from "lucide-react";
@@ -184,14 +183,6 @@ export function CalendarPage({
             Explore the month, manage period dates, and log how each day felt.
           </p>
         </div>
-        <button
-          className="primary-button"
-          type="button"
-          aria-label="Add period"
-          onClick={() => startNew()}
-        >
-          <Plus size={17} aria-hidden="true" /> Add period
-        </button>
       </div>
 
       <div className="demo-banner" role="note">
