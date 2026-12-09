@@ -85,7 +85,7 @@ Visit the preview on `localhost` or `127.0.0.1`, let the app load once while onl
 | `/calendar` | Monthly calendar, period entry and daily logs |
 | `/insights` | Cycle timeline, fertile-window estimate and PMS insights |
 | `/demo` | Optional synthetic presentation profile; see [Demo setup](docs/DEMO_SETUP.md) |
-| `/settings` | Settings area (currently a placeholder) |
+| `/settings` | Theme, where estimates appear, and a JSON export of your records |
 
 The app is built with React, TypeScript and Vite. Dexie provides a typed interface over IndexedDB; the prediction and insights logic is implemented as browser-side TypeScript. The service worker caches static app files only.
 
@@ -101,7 +101,7 @@ See [PRIVACY.md](PRIVACY.md) for the full data-handling details and limitations.
 
 ## Deploy
 
-Build the static site from `frontend/` with `npm run build`, then publish the generated `frontend/dist/` directory on a static host. Configure HTTPS and a single-page-app fallback that serves `index.html` for app routes such as `/calendar` and `/insights`. No backend service is required.
+Build the static site from `frontend/` with `npm run build`, then publish the generated `frontend/dist/` directory on a static host. Configure HTTPS and a single-page-app fallback that serves `index.html` for app routes such as `/calendar` and `/insights`. No backend service is required. The site is set up for Cloudflare Pages, including security headers in `frontend/public/_headers`.
 
 See [frontend/README.md](frontend/README.md#deploying) for PWA behavior, hosting details, browser limitations and recovery steps.
 
