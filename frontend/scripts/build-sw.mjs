@@ -5,9 +5,10 @@ const dist = new URL("../dist/", import.meta.url);
 const assetNames = (await readdir(new URL("assets/", dist)))
   .filter((name) => /\.(?:js|css)$/.test(name))
   .sort();
+// "/" is the app shell. "/index.html" is not listed: some hosts, including
+// Cloudflare, redirect it to "/", and a cached redirect can't answer a page load.
 const precache = [
   "/",
-  "/index.html",
   "/manifest.webmanifest",
   "/favicon.svg",
   "/icons/icon-192.png",
@@ -25,6 +26,17 @@ const version = createHash("sha256")
 const source = `const CACHE = "truephase-shell-${version}";
 const SHELL = ${JSON.stringify(precache)};
 const SHELL_PATHS = new Set(SHELL);
+
+// Browsers reject a redirected response as the answer to a navigation, so
+// copy it into a plain response first.
+function unredirect(response) {
+  if (!response || !response.redirected) return response;
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
@@ -48,7 +60,11 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(() => caches.match("/index.html")));
+    event.respondWith(
+      fetch(request).catch(() =>
+        caches.match("/", { ignoreVary: true }).then(unredirect)
+      )
+    );
     return;
   }
 
