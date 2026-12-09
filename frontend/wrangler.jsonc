@@ -6,6 +6,8 @@
   // Must match the Worker's name in the Cloudflare dashboard.
   "name": "truephasedev",
   "compatibility_date": "2026-12-01",
+  // Build before every deploy, so an empty dashboard build command still works.
+  "build": { "command": "npm run build" },
   "assets": {
     "directory": "./dist",
     // Serve index.html for app paths such as /calendar and /demo.

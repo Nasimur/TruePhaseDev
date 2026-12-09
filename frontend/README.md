@@ -91,7 +91,7 @@ In the dashboard, under the Worker's **Settings → Build**:
 | Deploy command | `npx wrangler deploy` |
 | Environment variable | `NODE_VERSION` = `22` |
 
-The `name` in `wrangler.jsonc` must match the Worker's name (`truephasedev`). Without the build command, Cloudflare uploads the source folder and the site renders blank.
+The `name` in `wrangler.jsonc` must match the Worker's name (`truephasedev`). `wrangler.jsonc` also runs `npm run build` before every deploy, so `dist/` is always fresh even if the dashboard build command is empty. Without that, Cloudflare would upload the source folder and the site would render blank.
 
 To deploy by hand instead: `npm run build && npx wrangler deploy` (needs `wrangler login` or a `CLOUDFLARE_API_TOKEN`).
 
