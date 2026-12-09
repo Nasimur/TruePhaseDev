@@ -27,6 +27,7 @@ import {
   type PeriodFormErrors,
 } from "../features/periods/periodValidation";
 import { predictNextPeriod } from "../features/predictions/predictNextPeriod";
+import { readSetting, SHOW_CALENDAR_PREDICTION, SETTINGS_CHANGED_EVENT } from "../features/settings/settings";
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const emptyForm = { id: null as string | null, startDate: "", endDate: "" };
@@ -52,10 +53,17 @@ export function CalendarPage({
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [showPrediction, setShowPrediction] = useState(() => readSetting(SHOW_CALENDAR_PREDICTION, true));
   const prediction = useMemo(
     () => predictNextPeriod(periods, today),
     [periods, today],
   );
+
+  useEffect(() => {
+    const refresh = () => setShowPrediction(readSetting(SHOW_CALENDAR_PREDICTION, true));
+    window.addEventListener(SETTINGS_CHANGED_EVENT, refresh);
+    return () => window.removeEventListener(SETTINGS_CHANGED_EVENT, refresh);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -193,7 +201,7 @@ export function CalendarPage({
         </span>
       </div>
 
-      {!loading && (
+      {!loading && showPrediction && (
         <section className="prediction-card" aria-labelledby="prediction-title">
           <span className="prediction-icon" aria-hidden="true">
             <Sparkles size={21} />
@@ -276,6 +284,10 @@ export function CalendarPage({
             {monthDates(month).map((date) => {
               const key = dateKey(date);
               const record = coveringPeriod(key, periods, today);
+              const isPeriodStart = Boolean(record && key === record.startDate);
+              const periodEnd = record?.endDate ?? (record ? today : null);
+              const isPeriodEnd = Boolean(record && key === periodEnd);
+              const isSingleDay = isPeriodStart && isPeriodEnd;
               const estimated =
                 prediction.kind === "estimate" &&
                 key >= prediction.uncertainty.earliestStartDate &&
@@ -299,10 +311,18 @@ export function CalendarPage({
                   role="gridcell"
                   aria-label={`${fullLabel}${record ? ", recorded period" : estimatedStart ? ", most likely estimated period start" : estimated ? ", within estimated period start range" : ""}`}
                   aria-selected={selected}
-                  className={`calendar-day${outside ? " outside" : ""}${estimated && !record ? " estimated" : ""}${estimatedStart && !record ? " estimated-start" : ""}${record ? " recorded" : ""}${key === today ? " today" : ""}${selected ? " selected" : ""}`}
+                  className={`calendar-day${outside ? " outside" : ""}${estimated && !record ? " estimated" : ""}${estimatedStart && !record ? " estimated-start" : ""}${record ? " recorded" : ""}${isPeriodStart ? " period-start" : ""}${isPeriodEnd ? " period-end" : ""}${isSingleDay ? " period-single-day" : ""}${key === today ? " today" : ""}${selected ? " selected" : ""}`}
                   onClick={() => selectDate(key)}
                 >
                   <span>{date.getUTCDate()}</span>
+                  {isSingleDay ? (
+                    <small className="period-sticker">Start · End</small>
+                  ) : (
+                    <>
+                      {isPeriodStart && <small className="period-sticker">Start</small>}
+                      {isPeriodEnd && <small className="period-sticker">End</small>}
+                    </>
+                  )}
                   {record && <i aria-hidden="true" />}
                 </button>
               );

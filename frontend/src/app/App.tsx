@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./AppShell";
 import { OverviewPage } from "../pages/OverviewPage";
-import { ComingSoonPage } from "../pages/ComingSoonPage";
+import { SettingsPage } from "../pages/SettingsPage";
 import { CalendarPage } from "../pages/CalendarPage";
 import { DemoPage } from "../pages/DemoPage";
 import { InsightsPage } from "../pages/InsightsPage";
@@ -13,7 +13,7 @@ export function App() {
         <Route index element={<OverviewPage />} />
         <Route path="calendar" element={<CalendarPage />} />
         <Route path="insights" element={<InsightsPage />} />
-        <Route path="settings" element={<ComingSoonPage kind="settings" />} />
+        <Route path="settings" element={<SettingsPage />} />
         {/* Not linked anywhere: presenters open /demo directly. */}
         <Route path="demo" element={<DemoPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

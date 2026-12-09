@@ -300,18 +300,18 @@ export function DailyLogForm({
           >
             Clear fields
           </button>
+          {exists && !loading && (
+            <button
+              className="remove-button"
+              type="button"
+              disabled={loading || saving || loadFailed}
+              onClick={remove}
+            >
+              <Trash2 size={16} aria-hidden="true" /> Delete daily log
+            </button>
+          )}
         </div>
       </form>
-      {exists && !loading && (
-        <button
-          className="remove-button"
-          type="button"
-          disabled={loading || saving || loadFailed}
-          onClick={remove}
-        >
-          <Trash2 size={16} aria-hidden="true" /> Delete daily log
-        </button>
-      )}
       <p className="form-notice" role="status" aria-live="polite">
         {loading ? "Loading daily log…" : notice}
       </p>

@@ -6,6 +6,8 @@ import {
   Settings2,
 } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
+import { useEffect } from "react";
+import { readTheme, SETTINGS_CHANGED_EVENT } from "../features/settings/settings";
 
 const navigation = [
   { to: "/", label: "Overview", icon: House, end: true },
@@ -15,6 +17,12 @@ const navigation = [
 ] as const;
 
 export function AppShell() {
+  useEffect(() => {
+    const apply = () => document.documentElement.dataset.theme = readTheme();
+    apply();
+    window.addEventListener(SETTINGS_CHANGED_EVENT, apply);
+    return () => window.removeEventListener(SETTINGS_CHANGED_EVENT, apply);
+  }, []);
   return (
     <div className="app-shell">
       <aside className="sidebar" aria-label="Primary navigation">

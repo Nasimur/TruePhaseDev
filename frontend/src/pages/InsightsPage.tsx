@@ -13,6 +13,7 @@ import {
   type DailyLogRepository,
 } from "../features/periods/dailyLogRepository";
 import { predictNextPeriod } from "../features/predictions/predictNextPeriod";
+import { readSetting, SETTINGS_CHANGED_EVENT, SHOW_INSIGHTS_PREDICTION } from "../features/settings/settings";
 import {
   buildCycleTimeline,
   estimateFertileWindow,
@@ -199,6 +200,7 @@ export function InsightsPage({
   const [logs, setLogs] = useState<DailyLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showPrediction, setShowPrediction] = useState(() => readSetting(SHOW_INSIGHTS_PREDICTION, true));
 
   useEffect(() => {
     let active = true;
@@ -232,6 +234,12 @@ export function InsightsPage({
   );
   const timeline = buildCycleTimeline(periods, prediction, today);
 
+  useEffect(() => {
+    const refresh = () => setShowPrediction(readSetting(SHOW_INSIGHTS_PREDICTION, true));
+    window.addEventListener(SETTINGS_CHANGED_EVENT, refresh);
+    return () => window.removeEventListener(SETTINGS_CHANGED_EVENT, refresh);
+  }, []);
+
   return (
     <div className="page insights-page">
       <div className="page-heading">
@@ -253,9 +261,9 @@ export function InsightsPage({
         </p>
       ) : (
         <>
-          {timeline && <Timeline timeline={timeline} />}
+          {showPrediction && timeline && <Timeline timeline={timeline} />}
 
-          <div className="insight-grid">
+          {showPrediction && <div className="insight-grid">
             <section className="insight-card" aria-labelledby="fertile-title">
               <span className="insight-icon fertile" aria-hidden="true">
                 <Flower2 size={22} />
@@ -352,7 +360,7 @@ export function InsightsPage({
                 daily life, talk to a clinician.
               </p>
             </section>
-          </div>
+          </div>}
         </>
       )}
     </div>
