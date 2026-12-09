@@ -9,7 +9,12 @@ import {
 } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { readTheme, SETTINGS_CHANGED_EVENT, writeTheme } from "../features/settings/settings";
+import {
+  applyTheme,
+  readTheme,
+  SETTINGS_CHANGED_EVENT,
+  writeTheme,
+} from "../features/settings/settings";
 
 const navigation = [
   { to: "/", label: "Overview", icon: House, end: true },
@@ -23,7 +28,7 @@ export function AppShell() {
   useEffect(() => {
     const apply = () => {
       const nextTheme = readTheme();
-      document.documentElement.dataset.theme = nextTheme;
+      applyTheme(nextTheme);
       setTheme(nextTheme);
     };
     apply();

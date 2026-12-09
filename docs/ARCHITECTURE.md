@@ -22,7 +22,7 @@ Everything described here is on `main`. Work that is still planned is listed in 
 └─────────────────────────────────────────────────────────────────┘
               │
               ▼
-     Static host (HTML, JS, CSS, icons). It never receives health data.
+     Static host: Cloudflare Pages (HTML, JS, CSS, icons). It never receives health data.
 ```
 
 ## Layers
@@ -33,7 +33,8 @@ Everything described here is on `main`. Work that is still planned is listed in 
 | --- | --- |
 | `frontend/src/main.tsx` | Mounts the app inside `BrowserRouter`. |
 | `frontend/src/app/` | Routes (`App.tsx`) and the responsive navigation shell (`AppShell.tsx`). |
-| `frontend/src/pages/` | Route components: Overview (`/`), Calendar (`/calendar`), Insights (`/insights`), the unlinked Demo page (`/demo`) and a Settings placeholder. |
+| `frontend/src/pages/` | Route components: Overview (`/`), Calendar (`/calendar`), Insights (`/insights`), the unlinked Demo page (`/demo`) and Settings (`/settings`). |
+| `frontend/src/features/settings/` | Display preferences in `localStorage` (theme, where estimates appear) and the JSON export. Health records never go in `localStorage`. |
 | `frontend/src/features/dailyLogs/` | The daily log form shown under the calendar. |
 | `frontend/src/demo/` | The synthetic presentation profile and its opt-in seeding. See [DEMO_SETUP.md](DEMO_SETUP.md). |
 | `frontend/src/styles/` | Shared theme and responsive CSS. |

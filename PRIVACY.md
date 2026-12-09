@@ -11,14 +11,15 @@ This page describes the app as it is during alpha development. We will review it
 | Period start and end dates | Your browser's IndexedDB on this device | Available |
 | Daily logs: pain level (0–10), moods, energy, flow, notes up to 500 characters | Your browser's IndexedDB on this device | Available |
 | App files (HTML, JavaScript, CSS, icons), so the app can open offline | Your browser's cache, through a service worker | Available |
+| Display preferences: light or dark theme, and whether estimates show on Calendar and Insights | Your browser's local storage on this device | Available |
 
 TruePhase does **not** ask for your name, email, age, weight, pregnancy history or location. We don't add personal profile questions just because a prediction model could use them.
 
 ## What leaves your device
 
 - **Your health data:** nothing. Period records and daily logs are never uploaded by TruePhase. Next-period estimates and Insights (fertile window, PMS days and your PMS pattern) are calculated in your browser and are not stored separately.
-- **App files:** your browser downloads them from wherever the app is hosted, like any website. The host can see ordinary web-server information such as your IP address and when you loaded the page. It cannot see your records.
-- **No third-party requests:** the app loads only its own files, with no external fonts, scripts or images.
+- **App files:** your browser downloads them from the app's host, Cloudflare Pages, like any website. The host can see ordinary web-server information such as your IP address and when you loaded the page. It cannot see your records.
+- **No third-party requests:** the app loads only its own files, with no external fonts, scripts or images. The site's security policy tells your browser to block any other request.
 - **No analytics, advertising, tracking pixels or telemetry.**
 
 ## Important limits
@@ -34,7 +35,8 @@ TruePhase does **not** ask for your name, email, age, weight, pregnancy history 
 
 ## Your control
 
-- **To delete everything:** clear site data for TruePhase in your browser settings. This removes all stored records and cached app files.
+- **To keep a copy:** on **Settings**, choose **Export my data**. This downloads your periods and daily logs as a JSON file. The file isn't encrypted, so store it somewhere private.
+- **To delete everything:** clear site data for TruePhase in your browser settings. This removes all stored records, preferences and cached app files.
 - **To delete one period:** select it on the calendar and choose **Remove period**.
 - **To delete one daily log:** select its date on the calendar and choose **Delete daily log**.
 
@@ -42,7 +44,6 @@ TruePhase does **not** ask for your name, email, age, weight, pregnancy history 
 
 The following will be in place before TruePhase is released publicly:
 
-- **Export:** download a copy of your records in an open format, so you can keep your own backup.
 - **Import:** restore records from an export file, with validation and no silent overwrites.
 - **Delete all data:** an in-app button that clearly states it can't be undone.
 - **Clear warnings** in the app about the storage limits above.

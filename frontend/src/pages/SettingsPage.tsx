@@ -1,7 +1,15 @@
 import { useState } from "react";
 import { Download, Moon, Sun } from "lucide-react";
-import { indexedDbDailyLogRepository } from "../features/periods/dailyLogRepository";
-import { indexedDbPeriodRepository } from "../features/periods/periodRepository";
+import {
+  indexedDbDailyLogRepository,
+  type DailyLogRepository,
+} from "../features/periods/dailyLogRepository";
+import {
+  indexedDbPeriodRepository,
+  type PeriodRepository,
+} from "../features/periods/periodRepository";
+import { localTodayKey } from "../features/periods/dateUtils";
+import { buildExport, downloadJson } from "../features/settings/exportData";
 import {
   readSetting,
   readTheme,
@@ -12,7 +20,13 @@ import {
   type ThemePreference,
 } from "../features/settings/settings";
 
-export function SettingsPage() {
+export function SettingsPage({
+  periodRepository = indexedDbPeriodRepository,
+  dailyLogRepository = indexedDbDailyLogRepository,
+}: {
+  periodRepository?: PeriodRepository;
+  dailyLogRepository?: DailyLogRepository;
+} = {}) {
   const [theme, setTheme] = useState<ThemePreference>(readTheme);
   const [calendarPrediction, setCalendarPrediction] = useState(() =>
     readSetting(SHOW_CALENDAR_PREDICTION, true),
@@ -21,6 +35,8 @@ export function SettingsPage() {
     readSetting(SHOW_INSIGHTS_PREDICTION, true),
   );
   const [notice, setNotice] = useState("");
+  const [exportError, setExportError] = useState("");
+  const [exporting, setExporting] = useState(false);
 
   function chooseTheme(value: ThemePreference) {
     setTheme(value);
@@ -37,24 +53,22 @@ export function SettingsPage() {
   }
 
   async function exportData() {
-    const [periods, dailyLogs] = await Promise.all([
-      indexedDbPeriodRepository.list(),
-      indexedDbDailyLogRepository.list(),
-    ]);
-    const payload = {
-      exportedAt: new Date().toISOString(),
-      periods,
-      dailyLogs,
-    };
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `truephase-export-${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-    setNotice("Your data export was downloaded.");
+    setExporting(true);
+    setNotice("");
+    setExportError("");
+    try {
+      const data = await buildExport(periodRepository, dailyLogRepository);
+      downloadJson(`truephase-export-${localTodayKey()}.json`, data);
+      setNotice(
+        `Downloaded ${data.periods.length} periods and ${data.dailyLogs.length} daily logs. Keep the file somewhere private.`,
+      );
+    } catch {
+      setExportError(
+        "Your records couldn't be exported. Nothing was downloaded. Try reloading the page.",
+      );
+    } finally {
+      setExporting(false);
+    }
   }
 
   return (
@@ -89,8 +103,9 @@ export function SettingsPage() {
         <p className="settings-kicker">YOUR DATA</p>
         <h2 id="data-title">Export records</h2>
         <p>Download your period records and daily logs as a JSON file.</p>
-        <button className="primary-button" type="button" onClick={exportData}><Download size={17} /> Export my data</button>
+        <button className="primary-button" type="button" onClick={exportData} disabled={exporting}><Download size={17} aria-hidden="true" /> {exporting ? "Exporting…" : "Export my data"}</button>
         <p className="form-notice" role="status">{notice}</p>
+        {exportError && <p className="field-error" role="alert">{exportError}</p>}
       </section>
     </div>
   );

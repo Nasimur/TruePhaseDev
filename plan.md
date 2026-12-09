@@ -20,11 +20,10 @@
 - Project docs, PR template and CI running typecheck, tests and build on every PR ([#18](https://github.com/Nasimur/TruePhaseDev/pull/18), [#30](https://github.com/Nasimur/TruePhaseDev/pull/30)).
 
 ### Remaining gaps
-- **No hosted build yet.** A static host with HTTPS and an SPA rewrite is needed for real-device and installation checks (see [frontend/README.md](frontend/README.md#deploying)).
+- **Hosting:** deploying to Cloudflare Pages (see [frontend/README.md](frontend/README.md#cloudflare-pages)). Real-device and installation checks follow once it's live.
 - **Real-device QA:** installation, offline use and screen-reader checks on phones and other browsers. So far everything has been checked in Chromium only.
 - **Prediction weaknesses** found by the synthetic evaluation: the range is too narrow for irregular cycles, and missed logs under 90 days count as real cycles. See [docs/PREDICTIONS.md](docs/PREDICTIONS.md#synthetic-stress-test).
-- **Export, import and delete-all** (required before public release; see [PRIVACY.md](PRIVACY.md)).
-- **Settings page** is a placeholder.
+- **Import and delete-all** (required before public release; see [PRIVACY.md](PRIVACY.md)). Export to JSON is on the Settings page.
 - Period validation still exists in two places (see [docs/DATA_MODEL.md](docs/DATA_MODEL.md#validation)).
 - Issues #6, #7, #9, #11 and #12 are still open on GitHub, although most of their work is merged. Close each once its acceptance criteria are checked on `main`.
 
@@ -143,20 +142,20 @@ The team should keep feature PRs small and request at least one peer review befo
 - [x] Add `docs/PREDICTIONS.md` (input data, algorithm, evaluation, uncertainty and limitations).
 - [x] Add `CONTRIBUTING.md` (setup, branch conventions, tests and PR review expectations).
 - [x] Add a concise privacy disclosure: no server-side health-data upload by default; browser storage can be cleared and is **not encrypted backup**. *(See `PRIVACY.md`.)*
-- [ ] Plan user-controlled export/import, deletion and data-loss recovery **before public release**; do not imply local storage is permanent or encrypted. *(Requirements listed in `PRIVACY.md`; design/implementation not started.)*
+- [ ] Plan user-controlled export/import, deletion and data-loss recovery **before public release**; do not imply local storage is permanent or encrypted. *(JSON export is on the Settings page; import and delete-all not started.)*
 - [x] Add GitHub Actions CI for `npm ci`, `npm run typecheck`, `npm test` and `npm run build` from `frontend/`.
-- [ ] Run cross-browser and mobile testing (including PWA/IndexedDB behavior) and capture the results. *(Blocked on choosing a host.)*
+- [ ] Run cross-browser and mobile testing (including PWA/IndexedDB behavior) and capture the results. *(Waiting on the Cloudflare Pages deploy.)*
 - [x] Review dependencies and external requests; avoid inadvertent data transmission. *(Nov 23: `npm audit` 0 vulnerabilities; Google Fonts removed in PR #17, so `main` makes no external requests.)*
 
 **Acceptance criteria:** A contributor can reproduce setup/tests from docs; PRs receive automated checks; app's privacy limits and data-loss risks are transparent.
 
 ## 5. What's next
 
-1. **Choose a static host** with HTTPS and an SPA rewrite, and deploy `main`.
+1. **Deploy `main` to Cloudflare Pages** and run the post-deploy checks in `frontend/README.md`.
 2. **Run the alpha checklist** (section 7) on the hosted build, on at least one Android and one iOS phone and a desktop browser. Record the results in an issue.
 3. **Close the open issues** (#6, #7, #9, #11, #12) whose acceptance criteria pass on `main`.
 4. **Improve predictions for irregular cycles and missed logs**, measured with the synthetic evaluation.
-5. **Design export, import and delete-all** before any public release.
+5. **Design import and delete-all** before any public release.
 
 ## 6. Branch/PR conventions
 
