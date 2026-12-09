@@ -100,7 +100,7 @@ export function buildPmsComparisonBars(
     else other.push(log);
   }
   if (pre.length < MIN_PMS_LOGS || cycles.size < MIN_PMS_CYCLES || other.length < MIN_OTHER_LOGS) return null;
-  const shareOf = (group: DailyLog[], predicate: (log: DailyLog) => boolean, eligible = (log: DailyLog) => true) => {
+  const shareOf = (group: DailyLog[], predicate: (log: DailyLog) => boolean, eligible: (item: DailyLog) => boolean = () => true) => {
     const entries = group.filter(eligible);
     return entries.length ? entries.filter(predicate).length / entries.length : 0;
   };

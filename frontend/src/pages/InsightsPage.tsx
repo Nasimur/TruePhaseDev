@@ -75,8 +75,18 @@ function PatternRows({ pattern, bars }: {
     { label: "Elevated pain (5–10)", before: bars.elevatedPain.premenstrual, other: bars.elevatedPain.other },
     ...bars.energy.map((item) => ({ label: item.label, before: item.premenstrual, other: item.other })),
   ];
+  const summaryRows = [
+    { label: "Average pain (0–10)", before: painText(pattern.averagePain.premenstrual), other: painText(pattern.averagePain.other) },
+    { label: "Days with a low mood", before: percent(pattern.lowMoodShare.premenstrual), other: percent(pattern.lowMoodShare.other) },
+    { label: "Days with low energy", before: percent(pattern.lowEnergyShare.premenstrual), other: percent(pattern.lowEnergyShare.other) },
+  ];
   return (
     <>
+      <table className="pattern-table">
+        <caption>Your logs: the {PMS_DAYS} days before a period compared with other days outside a period</caption>
+        <thead><tr><th scope="col">Measure</th><th scope="col">Before a period</th><th scope="col">Other days</th></tr></thead>
+        <tbody>{summaryRows.map((row) => <tr key={row.label}><th scope="row">{row.label}</th><td>{row.before}</td><td>{row.other}</td></tr>)}</tbody>
+      </table>
       <div className="pattern-key"><span><i className="pms-key" /> Before a period</span><span><i className="rest-key" /> Rest of cycle</span></div>
       <div className="pattern-bars" aria-label="Symptom comparison percentages">
         {rows.map((row) => <div className="pattern-bar-row" key={row.label}>
