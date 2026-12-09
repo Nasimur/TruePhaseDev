@@ -8,10 +8,10 @@ import {
 import type { DailyLog, PeriodRecord } from "../models/types";
 import { DailyLogForm } from "../features/dailyLogs/DailyLogForm";
 import { indexedDbDailyLogRepository } from "../features/periods/dailyLogRepository";
+import { useLocalTodayKey } from "../features/periods/useLocalTodayKey";
 import {
   dateKey,
   displayDate,
-  localTodayKey,
   monthDates,
   monthForKey,
   shiftedMonth,
@@ -36,6 +36,10 @@ function coveringPeriod(date: string, records: PeriodRecord[], today: string) {
   return records.find(
     (record) => record.startDate <= date && date <= (record.endDate ?? today),
   );
+}
+
+function compactLogDate(key: string): string {
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${key}T00:00:00Z`));
 }
 
 function PredictionVisual() {
@@ -105,8 +109,9 @@ export function CalendarPage({
 }: {
   repository?: PeriodRepository;
 }) {
-  const today = localTodayKey();
+  const today = useLocalTodayKey();
   const [month, setMonth] = useState(() => monthForKey(today));
+  const previousToday = useRef(today);
   const [monthDirection, setMonthDirection] = useState<"previous" | "next">("next");
   const [selectedDate, setSelectedDate] = useState(today);
   const [periods, setPeriods] = useState<PeriodRecord[]>([]);
@@ -125,6 +130,15 @@ export function CalendarPage({
   const dragRef = useRef<{ anchor: string; last: string; pointerId: number; x: number; y: number; active: boolean } | null>(null);
   const suppressClickRef = useRef(false);
   const hasFuturePeriodDate = form.startDate > today || Boolean(form.endDate && form.endDate > today);
+
+  useEffect(() => {
+    const previous = previousToday.current;
+    if (previous !== today) {
+      if (dateKey(month).slice(0, 7) === previous.slice(0, 7)) setMonth(monthForKey(today));
+      if (selectedDate === previous) setSelectedDate(today);
+      previousToday.current = today;
+    }
+  }, [month, selectedDate, today]);
 
   const readDailyLogs = useCallback(() => indexedDbDailyLogRepository.list().then(setDailyLogs).catch(() => undefined), []);
   function navigateMonth(next: Date) {
@@ -162,6 +176,15 @@ export function CalendarPage({
   }, [repository]);
 
   useEffect(() => {
+    const refresh = () => repository.list().then((records) => {
+      setPeriods(records);
+      setPredictionRevision((revision) => revision + 1);
+    }).catch(() => undefined);
+    window.addEventListener("truephase-periods-changed", refresh);
+    return () => window.removeEventListener("truephase-periods-changed", refresh);
+  }, [repository]);
+
+  useEffect(() => {
     void readDailyLogs();
     const refresh = () => void readDailyLogs();
     window.addEventListener("truephase-daily-log-changed", refresh);
@@ -169,7 +192,9 @@ export function CalendarPage({
   }, [readDailyLogs]);
 
   const finishRange = useCallback((first: string, second: string) => {
-    const [startDate, endDate] = first <= second ? [first, second] : [second, first];
+    const safeFirst = first > today ? today : first;
+    const safeSecond = second > today ? today : second;
+    const [startDate, endDate] = safeFirst <= safeSecond ? [safeFirst, safeSecond] : [safeSecond, safeFirst];
     setSelectedDate(startDate);
     setMonth(monthForKey(startDate));
     setForm({ id: null, startDate, endDate });
@@ -180,7 +205,7 @@ export function CalendarPage({
     window.setTimeout(() => setRangeFormFocus(false), 1300);
     window.setTimeout(() => setRangePreview(null), 1800);
     document.getElementById("period-start")?.focus({ preventScroll: true });
-  }, []);
+  }, [today]);
 
   useEffect(() => {
     const finish = (event: PointerEvent) => {
@@ -259,16 +284,24 @@ export function CalendarPage({
 
   function selectDate(key: string, shiftKey = false) {
     if (suppressClickRef.current) { suppressClickRef.current = false; return; }
-    if (key > today) return;
     if (shiftKey) {
       const anchor = rangeTapStart ?? selectedDate;
-      if (anchor !== key) finishRange(anchor, key);
+      if (anchor !== key) finishRange(anchor, key > today ? today : key);
       setRangeTapStart(null);
       return;
     }
     if (rangeMode) {
+      if (!rangeTapStart && key > today) {
+        setSelectedDate(key); navigateMonth(monthForKey(key)); startNew(); return;
+      }
       if (!rangeTapStart) { setRangeTapStart(key); setRangePreview([key, key]); }
-      else { finishRange(rangeTapStart, key); setRangeTapStart(null); setRangeMode(false); }
+      else { finishRange(rangeTapStart, key > today ? today : key); setRangeTapStart(null); setRangeMode(false); }
+      return;
+    }
+    if (key > today) {
+      setSelectedDate(key);
+      navigateMonth(monthForKey(key));
+      startNew();
       return;
     }
     setSelectedDate(key);
@@ -315,6 +348,7 @@ export function CalendarPage({
       await repository.save(candidate);
       setPeriods(await repository.list());
       setPredictionRevision((revision) => revision + 1);
+      window.dispatchEvent(new Event("truephase-periods-changed"));
       setMonth(monthForKey(candidate.startDate));
       setForm({
         id: candidate.id,
@@ -344,6 +378,7 @@ export function CalendarPage({
       await repository.remove(form.id);
       setPeriods(await repository.list());
       setPredictionRevision((revision) => revision + 1);
+      window.dispatchEvent(new Event("truephase-periods-changed"));
       setForm(emptyForm);
       setErrors({});
       setNotice("Period removed from this device.");
@@ -371,6 +406,15 @@ export function CalendarPage({
     })
     .sort((a, b) => b.startDate.localeCompare(a.startDate));
   const loggedDates = useMemo(() => new Set(dailyLogs.filter((log) => log.moods.length > 0 || log.painLevel !== null || log.energy !== null || log.flow !== null || Boolean(log.notes?.trim())).map((log) => log.date)), [dailyLogs]);
+  const newestDailyLogs = useMemo(() => [...dailyLogs].sort((a, b) => b.date.localeCompare(a.date)), [dailyLogs]);
+
+  function openLoggedDay(key: string) {
+    setSelectedDate(key);
+    navigateMonth(monthForKey(key));
+    setForm(emptyForm);
+    setErrors({});
+    setNotice("");
+  }
 
   return (
     <div className="page calendar-page">
@@ -501,16 +545,14 @@ export function CalendarPage({
                   data-calendar-date={key}
                   type="button"
                   role="gridcell"
-                  aria-label={`${fullLabel}${record ? ", recorded period" : estimatedStart ? ", most likely estimated period start" : estimated ? ", within estimated period start range" : ""}${hasLog ? ", has daily log" : ""}`}
+                  aria-label={`${fullLabel}${record ? ", recorded period" : estimatedStart ? ", most likely estimated period start" : estimated ? ", within estimated period start range" : ""}${hasLog ? ", has daily log" : ""}${key > today ? ", future date; period records are limited to today or earlier" : ""}`}
                   aria-selected={selected}
                   className={`calendar-day${outside ? " outside" : ""}${key > today ? " future" : ""}${estimated && !record ? " estimated" : ""}${estimatedStart && !record ? " estimated-start" : ""}${record ? " recorded" : ""}${isPeriodStart ? " period-start" : ""}${isPeriodEnd ? " period-end" : ""}${isSingleDay ? " period-single-day" : ""}${key === today ? " today" : ""}${selected ? " selected" : ""}${hasLog ? " has-log" : ""}${inPreview ? " range-preview" : ""}${rangeTapStart === key ? " range-anchor" : ""}`}
                   onPointerDown={(event) => startPointerRange(event, key)}
                   onPointerMove={(event) => movePointerRange(event, key)}
                   onPointerEnter={(event) => movePointerRange(event, key)}
                   onClick={(event) => selectDate(key, event.shiftKey)}
-                  aria-disabled={key > today}
-                  title={key > today ? "Cannot record future dates" : fullLabel}
-                  tabIndex={key > today ? -1 : undefined}
+                  title={key > today ? "Future date. Estimated phases remain visible; period records are limited to today or earlier." : fullLabel}
                 >
                   <span>{date.getUTCDate()}</span>
                   {isSingleDay ? (
@@ -636,10 +678,25 @@ export function CalendarPage({
         </section>
       </div>
 
-      <DailyLogForm
-        date={selectedDate}
-        repository={indexedDbDailyLogRepository}
-      />
+      <div className="daily-log-layout">
+        <DailyLogForm date={selectedDate} repository={indexedDbDailyLogRepository} />
+        <aside className="logged-days-panel" aria-labelledby="logged-days-title">
+          <div className="logged-days-heading"><div><p className="calendar-caption">YOUR HISTORY</p><h2 id="logged-days-title">Logged days</h2></div><span>{newestDailyLogs.length}</span></div>
+          {newestDailyLogs.length ? <div className="logged-days-list">
+            {newestDailyLogs.map((log) => {
+              const summary = [
+                log.painLevel !== null ? `Pain ${log.painLevel}` : "",
+                log.moods.map((mood) => mood[0]!.toUpperCase() + mood.slice(1)).join(", "),
+                log.flow && log.flow !== "none" ? log.flow[0]!.toUpperCase() + log.flow.slice(1) : log.flow === "none" ? "No flow" : "",
+                log.energy ? `${log.energy[0]!.toUpperCase()}${log.energy.slice(1)} energy` : "",
+              ].filter(Boolean).join(" · ") || "Saved log";
+              return <button key={log.date} type="button" className={`logged-day-item${selectedDate === log.date ? " active" : ""}`} aria-current={selectedDate === log.date ? "date" : undefined} onClick={() => openLoggedDay(log.date)}>
+                <strong>{compactLogDate(log.date)}</strong><span>{summary}</span>
+              </button>;
+            })}
+          </div> : <p className="logged-days-empty">Your saved daily logs will appear here.</p>}
+        </aside>
+      </div>
 
       <section className="period-list" aria-labelledby="period-list-title">
         <div className="period-list-heading">

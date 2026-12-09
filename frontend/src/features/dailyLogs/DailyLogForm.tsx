@@ -173,52 +173,24 @@ export function DailyLogForm({
       </p>
       <form onSubmit={save} noValidate aria-busy={loading || saving}>
         <fieldset disabled={loading || saving || loadFailed}>
-          <div className="form-field">
-            <label htmlFor="log-pain">
-              Pain level <span className="optional">Optional · 0–10</span>
-            </label>
-            <input
-              id="log-pain"
-              type="number"
-              min="0"
-              max="10"
-              step="1"
-              inputMode="numeric"
-              value={log.painLevel ?? ""}
-              aria-invalid={Boolean(error && !isValidDailyLog(log))}
-              onChange={(event) =>
-                update({
-                  painLevel:
-                    event.target.value === ""
-                      ? null
-                      : Number(event.target.value),
-                })
-              }
-            />
+          <div className="daily-pain-control">
+            <div><label htmlFor="log-pain">Pain level <span className="optional">Optional · 0–10</span></label><span className="pain-value" aria-hidden="true">{log.painLevel ?? "—"}</span></div>
+            <input id="log-pain" type="range" min="0" max="10" step="1" value={log.painLevel ?? 0} aria-valuetext={log.painLevel === null ? "Not recorded" : `${log.painLevel} out of 10`} aria-invalid={Boolean(error && !isValidDailyLog(log))} onChange={(event) => update({ painLevel: Number(event.target.value) })} />
           </div>
           <fieldset className="log-options">
             <legend>
               Moods <span className="optional">Choose any</span>
             </legend>
-            <div className="log-option-grid">
+            <div className="checkin-pills daily-mood-pills">
               {moods.map((mood) => (
-                <label key={mood}>
-                  <input
-                    type="checkbox"
-                    checked={log.moods.includes(mood)}
-                    onChange={(event) =>
-                      update({
-                        moods: event.target.checked
-                          ? [...log.moods, mood]
-                          : log.moods.filter((value) => value !== mood),
-                      })
-                    }
-                  />
-                  {mood}
+                <label key={mood} className={log.moods.includes(mood) ? "selected" : ""}>
+                  <input type="checkbox" checked={log.moods.includes(mood)} onChange={(event) => update({ moods: event.target.checked ? [...log.moods, mood] : log.moods.filter((value) => value !== mood) })} />
+                  <span>{mood}</span>
                 </label>
               ))}
             </div>
           </fieldset>
+          <div className="daily-log-select-grid">
           <div className="form-field">
             <label htmlFor="log-energy">
               Energy <span className="optional">Optional</span>
@@ -259,13 +231,14 @@ export function DailyLogForm({
               ))}
             </select>
           </div>
+          </div>
           <div className="form-field">
             <label htmlFor="log-notes">
               Notes <span className="optional">Optional</span>
             </label>
             <textarea
               id="log-notes"
-              rows={4}
+              rows={2}
               value={log.notes ?? ""}
               aria-describedby="log-notes-count"
               onChange={(event) =>

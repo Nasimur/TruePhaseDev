@@ -8,23 +8,26 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useEffect, useRef, useState } from "react";
-import type { DailyLog, Flow, Mood } from "../models/types";
-import { localTodayKey } from "../features/periods/dateUtils";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { DailyLog, Flow, Mood, PeriodRecord } from "../models/types";
+import { displayDate } from "../features/periods/dateUtils";
 import { indexedDbDailyLogRepository } from "../features/periods/dailyLogRepository";
+import { indexedDbPeriodRepository } from "../features/periods/periodRepository";
+import { predictNextPeriod } from "../features/predictions/predictNextPeriod";
+import { useLocalTodayKey } from "../features/periods/useLocalTodayKey";
 
 const quickMoods: Mood[] = ["happy", "sad", "neutral", "calm", "anxious", "irritable"];
 const quickFlows: Flow[] = ["none", "spotting", "light", "medium", "heavy"];
 const blankTodayLog = (date: string): DailyLog => ({ date, painLevel: null, moods: [], energy: null, flow: null, notes: null });
 
-function QuickCheckIn() {
-  const today = localTodayKey();
+function QuickCheckIn({ today }: { today: string }) {
   const [log, setLog] = useState(() => blankTodayLog(today));
   const [loaded, setLoaded] = useState(false);
   const [saved, setSaved] = useState(false);
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
   useEffect(() => {
     let active = true;
+    setLoaded(false);
     indexedDbDailyLogRepository.getByDate(today).then((value) => { if (active) setLog(value ?? blankTodayLog(today)); }).catch(() => undefined).finally(() => { if (active) setLoaded(true); });
     const refresh = () => indexedDbDailyLogRepository.getByDate(today).then((value) => { if (active) setLog(value ?? blankTodayLog(today)); }).catch(() => undefined);
     window.addEventListener("truephase-daily-log-changed", refresh);
@@ -51,6 +54,41 @@ function QuickCheckIn() {
 }
 
 export function OverviewPage() {
+  const today = useLocalTodayKey();
+  const [periods, setPeriods] = useState<PeriodRecord[]>([]);
+  const [periodNotice, setPeriodNotice] = useState("");
+  const [startingPeriod, setStartingPeriod] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const refresh = () => indexedDbPeriodRepository.list().then((records) => { if (active) setPeriods(records); }).catch(() => undefined);
+    void refresh();
+    window.addEventListener("truephase-periods-changed", refresh);
+    return () => { active = false; window.removeEventListener("truephase-periods-changed", refresh); };
+  }, []);
+  const prediction = useMemo(() => predictNextPeriod(periods, today), [periods, today]);
+  const currentStart = [...periods].filter((period) => period.startDate <= today).sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
+  const cycleDay = currentStart ? Math.max(1, Math.floor((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${currentStart.startDate}T00:00:00Z`)) / 86_400_000) + 1) : null;
+  const daysUntilNext = prediction.kind === "estimate" ? Math.round((Date.parse(`${prediction.nextStartDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000) : null;
+  const ongoingPeriod = periods.find((period) => period.endDate === null);
+  const startedToday = periods.find((period) => period.startDate === today);
+  const periodIncludingToday = periods.find((period) => period.startDate <= today && (period.endDate === null || period.endDate >= today));
+
+  async function startPeriodToday() {
+    if (startingPeriod || ongoingPeriod || startedToday || periodIncludingToday) return;
+    setStartingPeriod(true);
+    setPeriodNotice("");
+    try {
+      await indexedDbPeriodRepository.save({ id: crypto.randomUUID(), startDate: today, endDate: null });
+      setPeriods(await indexedDbPeriodRepository.list());
+      window.dispatchEvent(new Event("truephase-periods-changed"));
+      setPeriodNotice("Period start saved for today.");
+    } catch (error) {
+      setPeriodNotice(error instanceof Error ? error.message : "Unable to save this period start.");
+    } finally {
+      setStartingPeriod(false);
+    }
+  }
+
   return (
     <div className="page overview-page">
       <div className="page-heading">
@@ -69,11 +107,12 @@ export function OverviewPage() {
             month: "long",
             day: "numeric",
             year: "numeric",
-          }).format(new Date())}
+            timeZone: "UTC",
+          }).format(new Date(`${today}T00:00:00Z`))}
         </span>
       </div>
 
-      <section className="hero-card" aria-labelledby="hero-title">
+      {periods.length === 0 ? <section className="hero-card" aria-labelledby="hero-title">
         <div className="hero-content">
           <span className="hero-kicker">
             <Sparkles size={15} aria-hidden="true" /> A FRESH START
@@ -97,7 +136,21 @@ export function OverviewPage() {
           <span className="art-sparkle art-sparkle-one">✳</span>
           <span className="art-sparkle art-sparkle-two">✧</span>
         </div>
-      </section>
+      </section> : <section className="cycle-status-hero" aria-labelledby="cycle-status-title">
+        <div className="cycle-status-copy">
+          <span className="hero-kicker"><Sparkles size={15} aria-hidden="true" /> YOUR CURRENT CYCLE</span>
+          <h2 id="cycle-status-title">Your cycle, at a glance.</h2>
+          <p>Personal context from the period dates you have recorded.</p>
+        </div>
+        <div className="cycle-status-metrics">
+          <div><span>Cycle day</span><strong>{cycleDay ?? "—"}</strong></div>
+          <div><span>Next period</span><strong>{daysUntilNext === null ? "Building estimate" : daysUntilNext > 0 ? `In ${daysUntilNext} days` : daysUntilNext === 0 ? "Estimated today" : "Estimate overdue"}</strong></div>
+        </div>
+        <div className="cycle-status-action">
+          {ongoingPeriod ? <span className="active-period-pill" role="status">Period in progress · started {displayDate(ongoingPeriod.startDate)}</span> : startedToday ? <span className="active-period-pill" role="status">Period started today</span> : periodIncludingToday ? <span className="active-period-pill" role="status">Period recorded through today</span> : <button className="primary-button" type="button" onClick={startPeriodToday} disabled={startingPeriod}>{startingPeriod ? "Saving…" : "Period started today"}</button>}
+          {periodNotice && <p className="cycle-status-notice" role="status">{periodNotice}</p>}
+        </div>
+      </section>}
 
       <div className="section-heading">
         <h2>Make it yours</h2>
@@ -128,7 +181,7 @@ export function OverviewPage() {
         </Link>
       </div>
 
-      <QuickCheckIn />
+      <QuickCheckIn today={today} />
 
       <div className="privacy-note">
         <LockKeyhole size={18} aria-hidden="true" />
