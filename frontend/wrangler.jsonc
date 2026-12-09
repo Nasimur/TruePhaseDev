@@ -12,5 +12,8 @@
     "directory": "./dist",
     // Serve index.html for app paths such as /calendar and /demo.
     "not_found_handling": "single-page-application"
-  }
+  },
+  // Enables Cloudflare Previews: PR branches build with `wrangler preview`
+  // into their own preview Worker. Assets and settings above are inherited.
+  "previews": {}
 }

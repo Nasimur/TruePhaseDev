@@ -89,6 +89,7 @@ In the dashboard, under the Worker's **Settings → Build**:
 | Root directory | `frontend` |
 | Build command | `npm run build` |
 | Deploy command | `npx wrangler deploy` |
+| Non-production branch deploy command | `npx wrangler preview` (needs the `previews` block in `wrangler.jsonc`) |
 | Environment variable | `NODE_VERSION` = `22` |
 
 The `name` in `wrangler.jsonc` must match the Worker's name (`truephasedev`). `wrangler.jsonc` also runs `npm run build` before every deploy, so `dist/` is always fresh even if the dashboard build command is empty. Without that, Cloudflare would upload the source folder and the site would render blank.
