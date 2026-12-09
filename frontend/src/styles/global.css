@@ -2307,3 +2307,115 @@ button:active, .feature-card:active, .nav-link:active { transform: scale(.98); }
 @media (prefers-reduced-motion: reduce) {
   .prediction-phase-pearl { animation: none; }
 }
+
+/* Forecast accents stay visually separate from recorded rose period days. */
+:root { --forecast: #c6872b; --forecast-soft: #fff0d0; --forecast-border: #d49b4b; }
+.calendar-day.estimated { color: #704a19; border-color: var(--forecast-border); background: var(--forecast-soft); }
+.calendar-day.estimated-start { border-style: dashed; box-shadow: inset 0 0 0 1px rgb(180 116 30 / 14%); }
+.calendar-day.estimated.selected { border-style: solid; box-shadow: inset 0 0 0 1px rgb(180 116 30 / 24%); }
+.calendar-day.range-preview { color: #762b40; border-color: var(--accent); background: #fbe2e3; }
+.legend-estimated { border-color: var(--forecast-border); background: var(--forecast-soft); }
+.prediction-card { border-color: #ead4b3; border-left: 4px solid var(--forecast-border); background: linear-gradient(115deg, #fff5df, #fffaf2); }
+.prediction-copy .calendar-caption { color: #9a6822; }
+.cycle-segment.next-period, .legend-swatch.next-period { background: repeating-linear-gradient(135deg, #f8d28d 0 5px, #efbb65 5px 10px); }
+.calendar-day.today { outline: none !important; }
+.calendar-day.today:not(.selected) { border-color: transparent; box-shadow: none; }
+.calendar-day.today > span { position: relative; }
+.calendar-day.today > span::after { position: absolute; top: calc(100% + 1px); left: 50%; width: 4px; height: 4px; border-radius: 50%; background: #d94e67; content: ""; transform: translateX(-50%); }
+.daily-log-dot, .calendar-day.recorded .daily-log-dot, .calendar-day.period-start .daily-log-dot,
+.calendar-day.period-end .daily-log-dot, .calendar-day.period-single-day .daily-log-dot { bottom: 2px; }
+.calendar-day.today.selected { outline: none !important; }
+.calendar-day .period-sticker { top: 3px; bottom: auto; }
+.calendar-day.future { cursor: pointer; }
+.calendar-day.future:not(.estimated):hover { background: color-mix(in srgb, var(--surface-inset) 62%, transparent); transform: scale(1.025); }
+.calendar-day.future.estimated { color: #704a19; }
+.insight-grid > .insight-card:first-child .insight-status.upcoming { color: #416e53; background: #e8f3eb; }
+.insight-grid > .insight-card:nth-child(2) .insight-status.upcoming { color: #6d5282; background: #f0eaf6; }
+
+/* Compact daily entry with a browsable history column. */
+.daily-log-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(245px, 1fr); align-items: start; gap: 18px; margin-top: 20px; }
+.daily-log-card { min-width: 0; margin-top: 0; }
+.daily-log-card > form { max-width: none; }
+.daily-log-select-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.daily-log-select-grid .form-field { min-width: 0; }
+.daily-pain-control { margin-bottom: 19px; }
+.daily-pain-control > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 5px; }
+.daily-pain-control label { color: var(--text-secondary); font-size: 12px; font-weight: 700; }
+.daily-pain-control output { min-width: 31px; padding: 4px 8px; border-radius: 8px; color: var(--accent); background: var(--accent-soft); text-align: center; font-size: 12px; font-weight: 800; }
+.daily-pain-control .pain-value { min-width: 31px; padding: 4px 8px; border-radius: 8px; color: var(--accent); background: var(--accent-soft); text-align: center; font-size: 12px; font-weight: 800; }
+.daily-pain-control input[type="range"] { display: block; width: 100%; min-height: 26px; padding: 0; accent-color: var(--accent); }
+.daily-log-card .log-options { margin: 0 0 18px; }
+.daily-mood-pills { margin: 0; }
+.daily-mood-pills label { position: relative; display: inline-flex; min-height: 32px; align-items: center; padding: 0 11px; border: 1px solid var(--hairline); border-radius: 999px; color: var(--text-secondary); background: var(--surface-inset); cursor: pointer; font-size: 11px; text-transform: capitalize; transition: color .16s ease, background .16s ease, border-color .16s ease, transform .16s ease; }
+.daily-mood-pills label:hover { border-color: var(--accent); }
+.daily-mood-pills label.selected { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 65%, var(--hairline)); background: var(--accent-soft); }
+.daily-mood-pills input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+.daily-mood-pills input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+.log-actions .remove-button { width: auto; flex: 0 0 auto; margin: 0 0 0 auto; padding: 10px 12px; }
+.logged-days-panel { min-width: 0; padding: 22px; border: 1px solid var(--hairline); border-radius: 22px; background: var(--surface); box-shadow: var(--card-shadow); }
+.logged-days-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.logged-days-heading .calendar-caption { margin-bottom: 4px; }
+.logged-days-heading h2 { margin: 0; font-size: 18px; }
+.logged-days-heading > span { display: grid; min-width: 27px; height: 27px; place-items: center; padding: 0 7px; border-radius: 99px; color: var(--accent); background: var(--accent-soft); font-size: 11px; font-weight: 800; }
+.logged-days-list { display: grid; max-height: 530px; gap: 8px; overflow-y: auto; padding: 2px 4px 2px 0; }
+.logged-day-item { display: grid; gap: 4px; width: 100%; padding: 11px 12px; border: 1px solid var(--hairline); border-radius: 13px; color: var(--text-secondary); background: var(--surface-inset); text-align: left; cursor: pointer; transition: background .16s ease, border-color .16s ease, transform .16s ease; }
+.logged-day-item strong { color: var(--text-primary); font-size: 12px; }
+.logged-day-item span { color: var(--text-muted); font-size: 11px; line-height: 1.45; }
+.logged-day-item:hover { border-color: #e5b8b4; transform: translateY(-1px); }
+.logged-day-item.active { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 3px 0 var(--accent); }
+.logged-days-empty { margin: 0; padding: 20px 10px; border-radius: 12px; color: var(--text-muted); background: var(--surface-inset); font-size: 12px; line-height: 1.55; }
+
+/* State-aware Overview cycle summary. */
+.cycle-status-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(230px, 1fr) auto; align-items: center; gap: 24px; min-height: 250px; padding: 32px; overflow: hidden; border: 1px solid #edd8cf; border-radius: 24px; background: radial-gradient(circle at 95% 4%, #fff4e4 0, transparent 35%), linear-gradient(118deg, #f8e4dd, #fff4eb); box-shadow: var(--card-shadow); }
+.cycle-status-copy .hero-kicker { margin-bottom: 12px; }
+.cycle-status-copy h2 { margin: 0 0 8px; color: #402d32; font-size: clamp(24px, 3vw, 34px); letter-spacing: -.045em; }
+.cycle-status-copy p { margin: 0; color: #745e62; font-size: 13px; line-height: 1.55; }
+.cycle-status-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cycle-status-metrics > div { display: grid; align-content: center; min-height: 92px; gap: 7px; padding: 16px; border: 1px solid rgb(186 125 118 / 18%); border-radius: 17px; background: rgb(255 255 255 / 64%); }
+.cycle-status-metrics span { color: #795e63; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.cycle-status-metrics strong { color: #3f2d33; font-size: 18px; line-height: 1.25; }
+.cycle-status-action { display: grid; justify-items: end; gap: 9px; }
+.cycle-status-action .primary-button { white-space: nowrap; }
+.cycle-status-notice { max-width: 230px; margin: 0; color: #745e62; font-size: 11px; text-align: right; }
+.active-period-pill { display: inline-flex; align-items: center; min-height: 38px; padding: 0 13px; border: 1px solid #c99a75; border-radius: 999px; color: #794c31; background: #fff3e3; font-size: 12px; font-weight: 750; }
+
+/* Forecast and upcoming-window colors in dark mode. */
+[data-theme="dark"] { --forecast: #e7b665; --forecast-soft: #382d20; --forecast-border: #a97d3f; }
+[data-theme="dark"] .calendar-day.estimated { color: #f5dba9; border-color: var(--forecast-border); background: var(--forecast-soft); }
+[data-theme="dark"] .calendar-day.estimated.selected { box-shadow: inset 0 0 0 1px rgb(231 182 101 / 25%); }
+[data-theme="dark"] .legend-estimated { border-color: var(--forecast-border); background: var(--forecast-soft); }
+[data-theme="dark"] .prediction-card { border-color: #59472c; border-left-color: var(--forecast); background: linear-gradient(115deg, #2d261c, #28221f); }
+[data-theme="dark"] .prediction-copy .calendar-caption { color: #edc77f; }
+[data-theme="dark"] .cycle-segment.next-period, [data-theme="dark"] .legend-swatch.next-period { background: repeating-linear-gradient(135deg, #80603a 0 5px, #644c30 5px 10px); }
+[data-theme="dark"] .insight-status.upcoming { color: #c6e1ce; border: 1px solid rgb(127 177 143 / 24%); background: rgb(83 132 99 / 20%); }
+[data-theme="dark"] .insight-grid > .insight-card:nth-child(2) .insight-status.upcoming { color: #d4c0e8; border-color: rgb(168 140 197 / 25%); background: rgb(128 100 156 / 20%); }
+[data-theme="dark"] .cycle-status-hero { border-color: #4a3035; background: radial-gradient(circle at 95% 4%, #3a2c27 0, transparent 36%), linear-gradient(118deg, #38282b, #302526); }
+[data-theme="dark"] .cycle-status-copy h2 { color: var(--text-primary); }
+[data-theme="dark"] .cycle-status-copy p, [data-theme="dark"] .cycle-status-metrics span, [data-theme="dark"] .cycle-status-notice { color: var(--text-secondary); }
+[data-theme="dark"] .cycle-status-metrics > div { border-color: #554047; background: rgb(38 28 34 / 72%); }
+[data-theme="dark"] .cycle-status-metrics strong { color: var(--text-primary); }
+[data-theme="dark"] .active-period-pill { color: #f2d1b7; border-color: #76573e; background: #35281f; }
+[data-theme="dark"] .logged-days-panel { border-color: var(--hairline); background: var(--surface); }
+[data-theme="dark"] .logged-day-item { border-color: var(--hairline); color: var(--text-secondary); background: var(--surface-inset); }
+[data-theme="dark"] .logged-day-item strong { color: var(--text-primary); }
+[data-theme="dark"] .logged-day-item.active { border-color: var(--accent); background: #39232b; }
+[data-theme="dark"] .calendar-day.future.estimated { color: #f5dba9; }
+
+@media (max-width: 900px) {
+  .daily-log-layout { grid-template-columns: 1fr; }
+  .logged-days-list { max-height: 360px; }
+  .cycle-status-hero { grid-template-columns: 1fr; gap: 18px; }
+  .cycle-status-action { justify-items: start; }
+  .cycle-status-notice { text-align: left; }
+}
+@media (max-width: 700px) {
+  .daily-log-select-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .logged-days-panel { padding: 18px; }
+  .cycle-status-hero { padding: 22px; }
+  .cycle-status-metrics { grid-template-columns: 1fr 1fr; }
+  .cycle-status-metrics > div { min-height: 78px; padding: 12px; }
+  .calendar-day.today > span::after { top: calc(100% + 1px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logged-day-item { transition: none; }
+}

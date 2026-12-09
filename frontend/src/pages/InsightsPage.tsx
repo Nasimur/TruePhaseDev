@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { CalendarDays, ChartNoAxesCombined, CloudRain, Flower2, Info } from "lucide-react";
 
 import type { DailyLog, PeriodRecord } from "../models/types";
-import { displayDate, localTodayKey } from "../features/periods/dateUtils";
+import { displayDate } from "../features/periods/dateUtils";
+import { useLocalTodayKey } from "../features/periods/useLocalTodayKey";
 import {
   indexedDbPeriodRepository,
   type PeriodRepository,
@@ -135,7 +136,6 @@ function CycleLengthTrend({ periods }: { periods: PeriodRecord[] }) {
     {cycles.length < 2 ? <div className="trend-empty"><ChartNoAxesCombined size={24} aria-hidden="true"/><p>Record {Math.max(0, 3 - starts.length)} more period {Math.max(0, 3 - starts.length) === 1 ? "start" : "starts"} to unlock your cycle length trend.</p></div> : <div className="cycle-trend-scroll"><svg className="cycle-trend-chart" viewBox="0 0 760 260" role="img" aria-label={`Cycle lengths across ${cycles.length} completed cycles. Average ${Math.round(average)} days.`}>
       {[min, min + (max-min)/4, min + (max-min)/2, min + 3*(max-min)/4, max].map((tick) => <g key={tick}><line x1={x0} x2={x1} y1={y(tick)} y2={y(tick)} className="chart-gridline"/><text x={x0-12} y={y(tick)+4} textAnchor="end" className="chart-axis-label">{Math.round(tick)}</text></g>)}
       <line x1={x0} x2={x1} y1={y(average)} y2={y(average)} className="chart-average-line"/>
-      <text x={x1-2} y={y(average)-7} textAnchor="end" className="chart-average-label">Avg {Math.round(average)} days</text>
       <polyline points={cycles.map((cycle, index) => `${x(index)},${y(cycle.days)}`).join(" ")} className="chart-cycle-line"/>
       {cycles.map((cycle, index) => <g key={cycle.start}><circle cx={x(index)} cy={y(cycle.days)} r="5" className="chart-cycle-node" tabIndex={0} role="img" aria-label={`${fmt(cycle.start, true)} to ${fmt(cycle.end, true)}: ${cycle.days} days`}><title>{fmt(cycle.start, true)} – {fmt(cycle.end, true)} · {cycle.days} days</title></circle>{(index % Math.ceil(cycles.length / 6) === 0 || index === cycles.length - 1) && <text x={x(index)} y="235" textAnchor="middle" className="chart-axis-label">{fmt(cycle.start)}</text>}</g>)}
     </svg></div>}
@@ -212,12 +212,14 @@ function Timeline({ timeline }: { timeline: CycleTimeline }) {
 export function InsightsPage({
   periodRepository = indexedDbPeriodRepository,
   dailyLogRepository = indexedDbDailyLogRepository,
-  today = localTodayKey(),
+  today: providedToday,
 }: {
   periodRepository?: PeriodRepository;
   dailyLogRepository?: DailyLogRepository;
   today?: string;
 }) {
+  const localToday = useLocalTodayKey();
+  const today = providedToday ?? localToday;
   const [periods, setPeriods] = useState<PeriodRecord[]>([]);
   const [logs, setLogs] = useState<DailyLog[]>([]);
   const [loading, setLoading] = useState(true);
@@ -226,7 +228,7 @@ export function InsightsPage({
 
   useEffect(() => {
     let active = true;
-    Promise.all([periodRepository.list(), dailyLogRepository.list()])
+    const refresh = () => Promise.all([periodRepository.list(), dailyLogRepository.list()])
       .then(([storedPeriods, storedLogs]) => {
         if (!active) return;
         setPeriods(storedPeriods);
@@ -239,8 +241,13 @@ export function InsightsPage({
       .finally(() => {
         if (active) setLoading(false);
       });
+    void refresh();
+    window.addEventListener("truephase-periods-changed", refresh);
+    window.addEventListener("truephase-daily-log-changed", refresh);
     return () => {
       active = false;
+      window.removeEventListener("truephase-periods-changed", refresh);
+      window.removeEventListener("truephase-daily-log-changed", refresh);
     };
   }, [periodRepository, dailyLogRepository]);
 

@@ -61,17 +61,20 @@ export function validatePeriod(
   }
 
   const candidateEnd = candidate.endDate ?? "9999-12-31";
-  if (
-    existing.some((record) => {
-      if (record.id === candidate.id) return false;
-      const recordEnd = record.endDate ?? "9999-12-31";
-      return (
-        candidate.startDate <= recordEnd && record.startDate <= candidateEnd
-      );
-    })
-  ) {
-    errors.startDate =
-      "These dates overlap another period. Edit that record or choose different dates.";
+  const conflictingPeriod = existing.find((record) => {
+    if (record.id === candidate.id) return false;
+    const recordEnd = record.endDate ?? "9999-12-31";
+    return candidate.startDate <= recordEnd && record.startDate <= candidateEnd;
+  });
+  if (conflictingPeriod) {
+    if (candidate.endDate === null && conflictingPeriod.endDate === null) {
+      errors.startDate = `An ongoing period starting ${conflictingPeriod.startDate} is already open. End or edit it before adding another ongoing period.`;
+    } else {
+      const conflictingRange = conflictingPeriod.endDate
+        ? `${conflictingPeriod.startDate} through ${conflictingPeriod.endDate}`
+        : `an ongoing period starting ${conflictingPeriod.startDate}`;
+      errors.startDate = `These dates overlap ${conflictingRange}. Edit that period or choose dates that do not overlap.`;
+    }
   }
   return errors;
 }

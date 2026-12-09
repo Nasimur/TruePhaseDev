@@ -214,7 +214,8 @@ describe("DailyLogForm date switching", () => {
     expect(pain().value).toBe("8");
 
     view.rerender(<DailyLogForm date="2026-12-04" repository={repository} />);
-    expect(pain().value).toBe("");
+    expect(pain().value).toBe("0");
+    expect(screen.getByText("—").className).toBe("pain-value");
     expect(screen.queryByRole("button", { name: /Delete daily log/ })).toBe(
       null,
     );
@@ -259,7 +260,8 @@ describe("DailyLogForm date switching", () => {
     await act(async () => {
       saves[0]!.result.resolve(log("2026-12-03", { painLevel: 6 }));
     });
-    expect(pain().value).toBe("");
+    expect(pain().value).toBe("0");
+    expect(screen.getByText("—").className).toBe("pain-value");
     expect(status().textContent).toBe("");
     expect(screen.queryByRole("button", { name: /Delete daily log/ })).toBe(
       null,
