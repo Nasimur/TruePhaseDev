@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, CloudRain, Flower2, Info } from "lucide-react";
+import { CalendarDays, ChartNoAxesCombined, CloudRain, Flower2, Info } from "lucide-react";
 
 import type { DailyLog, PeriodRecord } from "../models/types";
 import { displayDate, localTodayKey } from "../features/periods/dateUtils";
@@ -18,6 +18,7 @@ import {
   buildCycleTimeline,
   estimateFertileWindow,
   estimatePmsWindow,
+  buildPmsComparisonBars,
   findPmsPattern,
   MIN_PMS_CYCLES,
   MIN_PMS_LOGS,
@@ -65,52 +66,29 @@ function painText(value: number | null): string {
   return value === null ? "—" : value.toFixed(1);
 }
 
-function PatternRows({
-  pattern,
-}: {
+function PatternRows({ pattern, bars }: {
   pattern: Extract<PmsPattern, { kind: "pattern" }>;
+  bars: NonNullable<ReturnType<typeof buildPmsComparisonBars>>;
 }) {
   const rows = [
-    {
-      label: "Average pain (0–10)",
-      before: painText(pattern.averagePain.premenstrual),
-      other: painText(pattern.averagePain.other),
-    },
-    {
-      label: "Days with a low mood",
-      before: percent(pattern.lowMoodShare.premenstrual),
-      other: percent(pattern.lowMoodShare.other),
-    },
-    {
-      label: "Days with low energy",
-      before: percent(pattern.lowEnergyShare.premenstrual),
-      other: percent(pattern.lowEnergyShare.other),
-    },
+    ...bars.moods.map((item) => ({ label: `${item.label} mood`, before: item.premenstrual, other: item.other })),
+    { label: "Elevated pain (5–10)", before: bars.elevatedPain.premenstrual, other: bars.elevatedPain.other },
+    ...bars.energy.map((item) => ({ label: item.label, before: item.premenstrual, other: item.other })),
   ];
   return (
     <>
-      <table className="pattern-table">
-        <caption>
-          Your logs: the {PMS_DAYS} days before a period compared with other
-          days outside a period
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Measure</th>
-            <th scope="col">Before a period</th>
-            <th scope="col">Other days</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.label}>
-              <th scope="row">{row.label}</th>
-              <td>{row.before}</td>
-              <td>{row.other}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="pattern-key"><span><i className="pms-key" /> Before a period</span><span><i className="rest-key" /> Rest of cycle</span></div>
+      <div className="pattern-bars" aria-label="Symptom comparison percentages">
+        {rows.map((row) => <div className="pattern-bar-row" key={row.label}>
+          <span className="pattern-bar-label">{row.label}</span>
+          <div className="paired-bars">
+            <div className="paired-bar-track" role="img" aria-label={`${row.label}: before a period ${percent(row.before)}`}><span className="paired-bar pms" style={{ width: `${Math.max(0, (row.before ?? 0) * 100)}%` }} aria-hidden="true" /></div>
+            <div className="paired-bar-track" role="img" aria-label={`${row.label}: rest of cycle ${percent(row.other)}`}><span className="paired-bar rest" style={{ width: `${Math.max(0, (row.other ?? 0) * 100)}%` }} aria-hidden="true" /></div>
+          </div>
+          <span className="paired-values">{percent(row.before)} <span>·</span> {percent(row.other)}</span>
+        </div>)}
+      </div>
+      <p className="pattern-average">Average pain (0–10): <strong>{painText(pattern.averagePain.premenstrual)}</strong> before a period · <strong>{painText(pattern.averagePain.other)}</strong> rest of cycle</p>
       {pattern.commonMoods.length > 0 && (
         <p className="insight-detail">
           Moods you logged most before a period:{" "}
@@ -124,6 +102,35 @@ function PatternRows({
       </p>
     </>
   );
+}
+
+function CycleLengthTrend({ periods }: { periods: PeriodRecord[] }) {
+  const starts = [...new Set(periods.map((period) => period.startDate))].sort();
+  const cycles = starts.slice(1).map((next, index) => {
+    const start = starts[index]!;
+    const days = Math.round((Date.parse(`${next}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000);
+    const endDate = new Date(`${next}T00:00:00Z`); endDate.setUTCDate(endDate.getUTCDate() - 1);
+    return { start, next, end: endDate.toISOString().slice(0, 10), days };
+  }).filter((cycle) => cycle.days > 0).slice(-12);
+  const average = cycles.length ? cycles.reduce((sum, cycle) => sum + cycle.days, 0) / cycles.length : 0;
+  const min = Math.max(0, Math.floor((Math.min(...cycles.map((cycle) => cycle.days), average) - 5) / 5) * 5);
+  const max = Math.ceil((Math.max(...cycles.map((cycle) => cycle.days), average) + 5) / 5) * 5;
+  const x0 = 58, x1 = 742, y0 = 28, y1 = 208;
+  const y = (value: number) => y1 - ((value - min) / Math.max(1, max - min)) * (y1 - y0);
+  const x = (index: number) => cycles.length < 2 ? (x0 + x1) / 2 : x0 + index * ((x1 - x0) / (cycles.length - 1));
+  const fmt = (key: string, withYear = false) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", ...(withYear ? { year: "numeric" as const } : {}), timeZone: "UTC" }).format(new Date(`${key}T00:00:00Z`));
+  return <section className="insight-card cycle-trend-card" aria-labelledby="cycle-trend-title">
+    <div className="cycle-trend-heading"><div><p className="calendar-caption">YOUR HISTORY</p><h2 id="cycle-trend-title">Cycle length trend</h2></div>
+      {cycles.length > 0 && <span className="average-badge">Avg: {Math.round(average)} days</span>}</div>
+    {cycles.length < 2 ? <div className="trend-empty"><ChartNoAxesCombined size={24} aria-hidden="true"/><p>Record {Math.max(0, 3 - starts.length)} more period {Math.max(0, 3 - starts.length) === 1 ? "start" : "starts"} to unlock your cycle length trend.</p></div> : <div className="cycle-trend-scroll"><svg className="cycle-trend-chart" viewBox="0 0 760 260" role="img" aria-label={`Cycle lengths across ${cycles.length} completed cycles. Average ${Math.round(average)} days.`}>
+      {[min, min + (max-min)/4, min + (max-min)/2, min + 3*(max-min)/4, max].map((tick) => <g key={tick}><line x1={x0} x2={x1} y1={y(tick)} y2={y(tick)} className="chart-gridline"/><text x={x0-12} y={y(tick)+4} textAnchor="end" className="chart-axis-label">{Math.round(tick)}</text></g>)}
+      <line x1={x0} x2={x1} y1={y(average)} y2={y(average)} className="chart-average-line"/>
+      <text x={x1-2} y={y(average)-7} textAnchor="end" className="chart-average-label">Avg {Math.round(average)} days</text>
+      <polyline points={cycles.map((cycle, index) => `${x(index)},${y(cycle.days)}`).join(" ")} className="chart-cycle-line"/>
+      {cycles.map((cycle, index) => <g key={cycle.start}><circle cx={x(index)} cy={y(cycle.days)} r="5" className="chart-cycle-node" tabIndex={0} role="img" aria-label={`${fmt(cycle.start, true)} to ${fmt(cycle.end, true)}: ${cycle.days} days`}><title>{fmt(cycle.start, true)} – {fmt(cycle.end, true)} · {cycle.days} days</title></circle>{(index % Math.ceil(cycles.length / 6) === 0 || index === cycles.length - 1) && <text x={x(index)} y="235" textAnchor="middle" className="chart-axis-label">{fmt(cycle.start)}</text>}</g>)}
+    </svg></div>}
+    <p className="chart-footnote">Each point measures the days between consecutive recorded period starts.</p>
+  </section>;
 }
 
 function Timeline({ timeline }: { timeline: CycleTimeline }) {
@@ -140,7 +147,7 @@ function Timeline({ timeline }: { timeline: CycleTimeline }) {
       aria-labelledby="timeline-title"
     >
       <h2 id="timeline-title">This cycle at a glance</h2>
-      <div className="cycle-track" aria-hidden="true">
+      <div className="cycle-track" role="group" aria-label="Cycle timeline">
         {timeline.segments.map((segment) => {
           const left = timelineOffset(timeline, segment.start);
           const width =
@@ -150,6 +157,9 @@ function Timeline({ timeline }: { timeline: CycleTimeline }) {
               key={segment.kind}
               className={`cycle-segment ${segment.kind}`}
               style={{ left: `${left}%`, width: `${width}%` }}
+              tabIndex={0}
+              title={`${labels[segment.kind]}: ${rangeText(segment)}`}
+              aria-label={`${labels[segment.kind]}: ${rangeText(segment)}`}
             />
           );
         })}
@@ -159,6 +169,8 @@ function Timeline({ timeline }: { timeline: CycleTimeline }) {
             style={{
               left: `${timelineOffset(timeline, timeline.today) + 50 / timeline.days}%`,
             }}
+            title={`Today: ${displayDate(timeline.today)}`}
+            aria-label={`Today: ${displayDate(timeline.today)}`}
           />
         )}
       </div>
@@ -232,6 +244,7 @@ export function InsightsPage({
     () => findPmsPattern(periods, logs, today),
     [periods, logs, today],
   );
+  const comparisonBars = useMemo(() => buildPmsComparisonBars(periods, logs, today), [periods, logs, today]);
   const timeline = buildCycleTimeline(periods, prediction, today);
 
   useEffect(() => {
@@ -261,7 +274,7 @@ export function InsightsPage({
         </p>
       ) : (
         <>
-          {showPrediction && timeline && <Timeline timeline={timeline} />}
+          {showPrediction && timeline && <Timeline key={`${timeline.start}-${timeline.end}-${timeline.today ?? ""}`} timeline={timeline} />}
 
           {showPrediction && <div className="insight-grid">
             <section className="insight-card" aria-labelledby="fertile-title">
@@ -337,8 +350,8 @@ export function InsightsPage({
               )}
 
               <h3 className="insight-subheading">Your pattern</h3>
-              {pattern.kind === "pattern" ? (
-                <PatternRows pattern={pattern} />
+              {pattern.kind === "pattern" && comparisonBars ? (
+                <PatternRows pattern={pattern} bars={comparisonBars} />
               ) : (
                 <p className="insight-detail">
                   Log how you feel in the days before your period to see your
@@ -361,6 +374,7 @@ export function InsightsPage({
               </p>
             </section>
           </div>}
+          <CycleLengthTrend periods={periods} />
         </>
       )}
     </div>

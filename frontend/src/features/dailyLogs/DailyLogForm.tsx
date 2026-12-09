@@ -110,6 +110,7 @@ export function DailyLogForm({
       // Send all fields so clearing a value writes null or [] rather than
       // accidentally preserving it through the repository's patch behavior.
       const saved = await repository.save({ ...log, moods: [...log.moods] });
+      window.dispatchEvent(new Event("truephase-daily-log-changed"));
       if (currentDate.current !== target) return;
       setLog(saved);
       setExists(true);
@@ -143,6 +144,7 @@ export function DailyLogForm({
     setError("");
     try {
       await repository.remove(target);
+      window.dispatchEvent(new Event("truephase-daily-log-changed"));
       if (currentDate.current !== target) return;
       setLog(emptyLog(target));
       setExists(false);

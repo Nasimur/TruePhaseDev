@@ -2,11 +2,53 @@ import {
   ArrowRight,
   CalendarDays,
   ChartNoAxesCombined,
+  Check,
   HeartPulse,
   LockKeyhole,
   Sparkles,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import type { DailyLog, Flow, Mood } from "../models/types";
+import { localTodayKey } from "../features/periods/dateUtils";
+import { indexedDbDailyLogRepository } from "../features/periods/dailyLogRepository";
+
+const quickMoods: Mood[] = ["happy", "sad", "neutral", "calm", "anxious", "irritable"];
+const quickFlows: Flow[] = ["none", "spotting", "light", "medium", "heavy"];
+const blankTodayLog = (date: string): DailyLog => ({ date, painLevel: null, moods: [], energy: null, flow: null, notes: null });
+
+function QuickCheckIn() {
+  const today = localTodayKey();
+  const [log, setLog] = useState(() => blankTodayLog(today));
+  const [loaded, setLoaded] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
+  useEffect(() => {
+    let active = true;
+    indexedDbDailyLogRepository.getByDate(today).then((value) => { if (active) setLog(value ?? blankTodayLog(today)); }).catch(() => undefined).finally(() => { if (active) setLoaded(true); });
+    const refresh = () => indexedDbDailyLogRepository.getByDate(today).then((value) => { if (active) setLog(value ?? blankTodayLog(today)); }).catch(() => undefined);
+    window.addEventListener("truephase-daily-log-changed", refresh);
+    return () => { active = false; window.removeEventListener("truephase-daily-log-changed", refresh); };
+  }, [today]);
+  function update(patch: Partial<DailyLog>) {
+    const next = { ...log, ...patch };
+    setLog(next); setSaved(false);
+    saveQueue.current = saveQueue.current.then(() => indexedDbDailyLogRepository.save(next)).then(() => {
+      window.dispatchEvent(new Event("truephase-daily-log-changed"));
+      setSaved(true); window.setTimeout(() => setSaved(false), 1800);
+    }).catch(() => setSaved(false));
+  }
+  return <section className="quick-checkin-card" aria-labelledby="checkin-title">
+    <div className="checkin-heading"><div><p className="calendar-caption">A MOMENT FOR YOU</p><h2 id="checkin-title">Today's check-in</h2></div><span className={`checkin-saved${saved ? " visible" : ""}`} role="status">{saved && <><Check size={13} aria-hidden="true" /> Saved</>}</span></div>
+    <fieldset aria-label="Today's quick check-in" disabled={!loaded}>
+      <p className="checkin-label">Mood</p>
+      <div className="checkin-pills mood-pills">{quickMoods.map((mood) => <button key={mood} type="button" aria-pressed={log.moods.includes(mood)} className={log.moods.includes(mood) ? "selected" : ""} onClick={() => update({ moods: log.moods.includes(mood) ? log.moods.filter((item) => item !== mood) : [...log.moods, mood] })}>{mood}</button>)}</div>
+      <p className="checkin-label">Flow</p>
+      <div className="checkin-pills flow-pills">{quickFlows.map((flow) => <button key={flow} type="button" aria-pressed={log.flow === flow} className={log.flow === flow ? "selected" : ""} onClick={() => update({ flow: log.flow === flow ? null : flow })}>{flow}</button>)}</div>
+      <div className="checkin-pain"><label htmlFor="checkin-pain">Pain level</label><output htmlFor="checkin-pain">{log.painLevel ?? "—"}</output><input id="checkin-pain" type="range" min="0" max="10" step="1" value={log.painLevel ?? 0} onChange={(event) => update({ painLevel: Number(event.target.value) })} /></div>
+    </fieldset>
+  </section>;
+}
 
 export function OverviewPage() {
   return (
@@ -85,6 +127,8 @@ export function OverviewPage() {
           </span>
         </Link>
       </div>
+
+      <QuickCheckIn />
 
       <div className="privacy-note">
         <LockKeyhole size={18} aria-hidden="true" />

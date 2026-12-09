@@ -3,11 +3,13 @@ import {
   ChartNoAxesCombined,
   Heart,
   House,
+  Moon,
   Settings2,
+  Sun,
 } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
-import { useEffect } from "react";
-import { readTheme, SETTINGS_CHANGED_EVENT } from "../features/settings/settings";
+import { useEffect, useState } from "react";
+import { readTheme, SETTINGS_CHANGED_EVENT, writeTheme } from "../features/settings/settings";
 
 const navigation = [
   { to: "/", label: "Overview", icon: House, end: true },
@@ -17,8 +19,13 @@ const navigation = [
 ] as const;
 
 export function AppShell() {
+  const [theme, setTheme] = useState(readTheme);
   useEffect(() => {
-    const apply = () => document.documentElement.dataset.theme = readTheme();
+    const apply = () => {
+      const nextTheme = readTheme();
+      document.documentElement.dataset.theme = nextTheme;
+      setTheme(nextTheme);
+    };
     apply();
     window.addEventListener(SETTINGS_CHANGED_EVENT, apply);
     return () => window.removeEventListener(SETTINGS_CHANGED_EVENT, apply);
@@ -51,6 +58,21 @@ export function AppShell() {
             </NavLink>
           ))}
         </nav>
+
+        <button
+          className={`sidebar-theme-toggle${theme === "dark" ? " is-dark" : ""}`}
+          type="button"
+          aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+          aria-pressed={theme === "dark"}
+          onClick={() => writeTheme(theme === "dark" ? "light" : "dark")}
+        >
+          <span className="theme-toggle-icons" aria-hidden="true">
+            <Sun className="toggle-sun" size={16} />
+            <Moon className="toggle-moon" size={16} />
+          </span>
+          <span>{theme === "dark" ? "Dark mode" : "Light mode"}</span>
+          <span className="theme-switch-track" aria-hidden="true"><i /></span>
+        </button>
 
         <div className="sidebar-footer">
           <div className="privacy-symbol" aria-hidden="true">

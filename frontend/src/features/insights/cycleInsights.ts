@@ -72,6 +72,60 @@ export type PmsPattern =
       otherLogs: number;
     };
 
+export type PmsComparisonBars = {
+  moods: Array<{ label: string; premenstrual: number; other: number }>;
+  energy: Array<{ label: string; premenstrual: number; other: number }>;
+  elevatedPain: Comparison;
+};
+
+/** Paired symptom shares for the same PMS/rest-of-cycle cohorts as the pattern threshold. */
+export function buildPmsComparisonBars(
+  periods: readonly PeriodRecord[], logs: readonly DailyLog[], today: string,
+): PmsComparisonBars | null {
+  const preDates = new Set<string>();
+  for (const period of periods) for (let offset = 1; offset <= PMS_DAYS; offset += 1) {
+    const date = addCalendarDays(period.startDate, -offset);
+    if (!inAnyPeriod(date, periods, today)) preDates.add(date);
+  }
+  const pre: DailyLog[] = [], other: DailyLog[] = [];
+  const cycles = new Set<string>();
+  const byPreDate = new Map<string, string>();
+  for (const period of periods) for (let offset = 1; offset <= PMS_DAYS; offset += 1) {
+    const date = addCalendarDays(period.startDate, -offset);
+    if (!inAnyPeriod(date, periods, today)) byPreDate.set(date, period.startDate);
+  }
+  for (const log of logs) {
+    if (log.date > today || inAnyPeriod(log.date, periods, today)) continue;
+    if (preDates.has(log.date)) { pre.push(log); const cycle = byPreDate.get(log.date); if (cycle) cycles.add(cycle); }
+    else other.push(log);
+  }
+  if (pre.length < MIN_PMS_LOGS || cycles.size < MIN_PMS_CYCLES || other.length < MIN_OTHER_LOGS) return null;
+  const shareOf = (group: DailyLog[], predicate: (log: DailyLog) => boolean, eligible = (log: DailyLog) => true) => {
+    const entries = group.filter(eligible);
+    return entries.length ? entries.filter(predicate).length / entries.length : 0;
+  };
+  const moodCounts = new Map<Mood, number>();
+  for (const log of [...pre, ...other]) for (const mood of log.moods) moodCounts.set(mood, (moodCounts.get(mood) ?? 0) + 1);
+  const moods = [...moodCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([mood]) => ({
+    label: mood,
+    premenstrual: shareOf(pre, (log) => log.moods.includes(mood), (log) => log.moods.length > 0),
+    other: shareOf(other, (log) => log.moods.includes(mood), (log) => log.moods.length > 0),
+  }));
+  const energies = (["low", "medium", "high"] as const).map((energy) => ({
+    label: `${energy} energy`,
+    premenstrual: shareOf(pre, (log) => log.energy === energy, (log) => log.energy !== null),
+    other: shareOf(other, (log) => log.energy === energy, (log) => log.energy !== null),
+  }));
+  return {
+    moods,
+    energy: energies,
+    elevatedPain: {
+      premenstrual: shareOf(pre, (log) => (log.painLevel ?? 0) >= 5, (log) => log.painLevel !== null),
+      other: shareOf(other, (log) => (log.painLevel ?? 0) >= 5, (log) => log.painLevel !== null),
+    },
+  };
+}
+
 export type TimelineSegment = {
   kind: "period" | "fertile" | "ovulation" | "pms" | "next-period";
 } & DateRange;

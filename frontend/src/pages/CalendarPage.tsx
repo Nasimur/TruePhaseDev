@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import {
   CalendarDays,
   ChevronLeft,
@@ -6,7 +6,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import type { PeriodRecord } from "../models/types";
+import type { DailyLog, PeriodRecord } from "../models/types";
 import { DailyLogForm } from "../features/dailyLogs/DailyLogForm";
 import { indexedDbDailyLogRepository } from "../features/periods/dailyLogRepository";
 import {
@@ -46,6 +46,7 @@ export function CalendarPage({
 }) {
   const today = localTodayKey();
   const [month, setMonth] = useState(() => monthForKey(today));
+  const [monthDirection, setMonthDirection] = useState<"previous" | "next">("next");
   const [selectedDate, setSelectedDate] = useState(today);
   const [periods, setPeriods] = useState<PeriodRecord[]>([]);
   const [form, setForm] = useState<FormState>(emptyForm);
@@ -54,6 +55,19 @@ export function CalendarPage({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showPrediction, setShowPrediction] = useState(() => readSetting(SHOW_CALENDAR_PREDICTION, true));
+  const [dailyLogs, setDailyLogs] = useState<DailyLog[]>([]);
+  const [rangePreview, setRangePreview] = useState<[string, string] | null>(null);
+  const [rangeMode, setRangeMode] = useState(false);
+  const [rangeTapStart, setRangeTapStart] = useState<string | null>(null);
+  const [rangeFormFocus, setRangeFormFocus] = useState(false);
+  const dragRef = useRef<{ anchor: string; last: string; pointerId: number; x: number; y: number; active: boolean } | null>(null);
+  const suppressClickRef = useRef(false);
+
+  const readDailyLogs = useCallback(() => indexedDbDailyLogRepository.list().then(setDailyLogs).catch(() => undefined), []);
+  function navigateMonth(next: Date) {
+    setMonthDirection(next < month ? "previous" : "next");
+    setMonth(next);
+  }
   const prediction = useMemo(
     () => predictNextPeriod(periods, today),
     [periods, today],
@@ -84,6 +98,81 @@ export function CalendarPage({
     };
   }, [repository]);
 
+  useEffect(() => {
+    void readDailyLogs();
+    const refresh = () => void readDailyLogs();
+    window.addEventListener("truephase-daily-log-changed", refresh);
+    return () => window.removeEventListener("truephase-daily-log-changed", refresh);
+  }, [readDailyLogs]);
+
+  const finishRange = useCallback((first: string, second: string) => {
+    const [startDate, endDate] = first <= second ? [first, second] : [second, first];
+    setSelectedDate(startDate);
+    setMonth(monthForKey(startDate));
+    setForm({ id: null, startDate, endDate });
+    setErrors({});
+    setNotice("");
+    setRangePreview([startDate, endDate]);
+    setRangeFormFocus(true);
+    window.setTimeout(() => setRangeFormFocus(false), 1300);
+    window.setTimeout(() => setRangePreview(null), 1800);
+    document.getElementById("period-start")?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    const finish = (event: PointerEvent) => {
+      const drag = dragRef.current;
+      if (drag && drag.pointerId !== event.pointerId) return;
+      if (drag?.active) {
+        suppressClickRef.current = true;
+        window.setTimeout(() => { suppressClickRef.current = false; }, 500);
+        finishRange(drag.anchor, drag.last);
+      }
+      dragRef.current = null;
+      setRangePreview(null);
+    };
+    const cancel = (event: PointerEvent) => {
+      if (dragRef.current && dragRef.current.pointerId !== event.pointerId) return;
+      dragRef.current = null; setRangePreview(null);
+    };
+    const cancelOnBlur = () => { dragRef.current = null; setRangePreview(null); };
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("blur", cancelOnBlur);
+    return () => {
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("blur", cancelOnBlur);
+    };
+  }, [finishRange]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable]")) {
+        if (event.key === "Escape" && (dragRef.current || rangeTapStart)) {
+          dragRef.current = null; setRangePreview(null); setRangeTapStart(null); setRangeMode(false);
+        }
+        return;
+      }
+      if (event.key === "Escape") {
+        dragRef.current = null; setRangePreview(null); setRangeTapStart(null); setRangeMode(false);
+      } else if (event.key.toLowerCase() === "t") {
+        setSelectedDate(today); navigateMonth(monthForKey(today));
+        if (target?.closest(".calendar-day")) window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-calendar-date="${today}"]`)?.focus());
+      } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        const d = new Date(`${selectedDate}T00:00:00Z`);
+        d.setUTCDate(d.getUTCDate() + (event.key === "ArrowLeft" ? -1 : 1));
+        const next = dateKey(d);
+        setSelectedDate(next); navigateMonth(monthForKey(next));
+        if (target?.closest(".calendar-day")) window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-calendar-date="${next}"]`)?.focus());
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [month, rangeTapStart, selectedDate, today]);
+
   function startNew(startDate = "") {
     setForm({ ...emptyForm, startDate });
     setErrors({});
@@ -101,13 +190,41 @@ export function CalendarPage({
     setNotice("");
   }
 
-  function selectDate(key: string) {
+  function selectDate(key: string, shiftKey = false) {
+    if (suppressClickRef.current) { suppressClickRef.current = false; return; }
+    if (shiftKey) {
+      const anchor = rangeTapStart ?? selectedDate;
+      if (anchor !== key) finishRange(anchor, key);
+      setRangeTapStart(null);
+      return;
+    }
+    if (rangeMode) {
+      if (!rangeTapStart) { setRangeTapStart(key); setRangePreview([key, key]); }
+      else { finishRange(rangeTapStart, key); setRangeTapStart(null); setRangeMode(false); }
+      return;
+    }
     setSelectedDate(key);
     const record = coveringPeriod(key, periods, today);
     if (record) editPeriod(record);
     else {
       startNew(key);
       setMonth(monthForKey(key));
+    }
+  }
+
+  function startPointerRange(event: ReactPointerEvent<HTMLButtonElement>, key: string) {
+    if (event.button !== 0 || event.target instanceof HTMLInputElement || rangeMode) return;
+    dragRef.current = { anchor: key, last: key, pointerId: event.pointerId, x: event.clientX, y: event.clientY, active: false };
+  }
+  function movePointerRange(event: ReactPointerEvent<HTMLButtonElement>, key: string) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (!drag.active && (key !== drag.anchor || Math.hypot(event.clientX - drag.x, event.clientY - drag.y) >= 6)) drag.active = true;
+    if (drag.active) {
+      if (event.cancelable) event.preventDefault();
+      drag.last = key;
+      const range: [string, string] = drag.anchor <= key ? [drag.anchor, key] : [key, drag.anchor];
+      setRangePreview(range);
     }
   }
 
@@ -180,6 +297,7 @@ export function CalendarPage({
       return record.startDate <= last && (record.endDate ?? today) >= first;
     })
     .sort((a, b) => b.startDate.localeCompare(a.startDate));
+  const loggedDates = useMemo(() => new Set(dailyLogs.filter((log) => log.moods.length > 0 || log.painLevel !== null || log.energy !== null || log.flow !== null || Boolean(log.notes?.trim())).map((log) => log.date)), [dailyLogs]);
 
   return (
     <div className="page calendar-page">
@@ -202,7 +320,7 @@ export function CalendarPage({
       </div>
 
       {!loading && showPrediction && (
-        <section className="prediction-card" aria-labelledby="prediction-title">
+        <section className="prediction-card" key={periods.map((period) => `${period.id}:${period.startDate}:${period.endDate ?? ""}`).join("|")} aria-labelledby="prediction-title">
           <span className="prediction-icon" aria-hidden="true">
             <Sparkles size={21} />
           </span>
@@ -242,7 +360,7 @@ export function CalendarPage({
       )}
 
       <div className="calendar-layout">
-        <section className="calendar-card" aria-label="Period calendar">
+        <section className="calendar-card" data-month-direction={monthDirection} aria-label="Period calendar">
           <div className="calendar-toolbar">
             <div>
               <p className="calendar-caption">MONTHLY VIEW</p>
@@ -253,14 +371,14 @@ export function CalendarPage({
                 type="button"
                 className="icon-button"
                 aria-label="Previous month"
-                onClick={() => setMonth((value) => shiftedMonth(value, -1))}
+                onClick={() => navigateMonth(shiftedMonth(month, -1))}
               >
                 <ChevronLeft size={19} />
               </button>
               <button
                 type="button"
                 className="today-button"
-                onClick={() => setMonth(monthForKey(today))}
+                onClick={() => navigateMonth(monthForKey(today))}
               >
                 Today
               </button>
@@ -268,14 +386,14 @@ export function CalendarPage({
                 type="button"
                 className="icon-button"
                 aria-label="Next month"
-                onClick={() => setMonth((value) => shiftedMonth(value, 1))}
+                onClick={() => navigateMonth(shiftedMonth(month, 1))}
               >
                 <ChevronRight size={19} />
               </button>
             </div>
           </div>
 
-          <div className="calendar-grid" role="grid" aria-label={monthLabel}>
+          <div className="calendar-grid" key={`${dateKey(month)}:${periods.map((period) => `${period.id}:${period.startDate}:${period.endDate ?? ""}`).join("|")}`} role="grid" aria-label={monthLabel}>
             {weekdays.map((day) => (
               <span key={day} className="weekday" role="columnheader">
                 {day}
@@ -304,15 +422,21 @@ export function CalendarPage({
                 year: "numeric",
                 timeZone: "UTC",
               }).format(date);
+              const hasLog = loggedDates.has(key);
+              const inPreview = Boolean(rangePreview && key >= rangePreview[0] && key <= rangePreview[1]);
               return (
                 <button
                   key={key}
+                  data-calendar-date={key}
                   type="button"
                   role="gridcell"
-                  aria-label={`${fullLabel}${record ? ", recorded period" : estimatedStart ? ", most likely estimated period start" : estimated ? ", within estimated period start range" : ""}`}
+                  aria-label={`${fullLabel}${record ? ", recorded period" : estimatedStart ? ", most likely estimated period start" : estimated ? ", within estimated period start range" : ""}${hasLog ? ", has daily log" : ""}`}
                   aria-selected={selected}
-                  className={`calendar-day${outside ? " outside" : ""}${estimated && !record ? " estimated" : ""}${estimatedStart && !record ? " estimated-start" : ""}${record ? " recorded" : ""}${isPeriodStart ? " period-start" : ""}${isPeriodEnd ? " period-end" : ""}${isSingleDay ? " period-single-day" : ""}${key === today ? " today" : ""}${selected ? " selected" : ""}`}
-                  onClick={() => selectDate(key)}
+                  className={`calendar-day${outside ? " outside" : ""}${estimated && !record ? " estimated" : ""}${estimatedStart && !record ? " estimated-start" : ""}${record ? " recorded" : ""}${isPeriodStart ? " period-start" : ""}${isPeriodEnd ? " period-end" : ""}${isSingleDay ? " period-single-day" : ""}${key === today ? " today" : ""}${selected ? " selected" : ""}${hasLog ? " has-log" : ""}${inPreview ? " range-preview" : ""}${rangeTapStart === key ? " range-anchor" : ""}`}
+                  onPointerDown={(event) => startPointerRange(event, key)}
+                  onPointerMove={(event) => movePointerRange(event, key)}
+                  onPointerEnter={(event) => movePointerRange(event, key)}
+                  onClick={(event) => selectDate(key, event.shiftKey)}
                 >
                   <span>{date.getUTCDate()}</span>
                   {isSingleDay ? (
@@ -324,6 +448,7 @@ export function CalendarPage({
                     </>
                   )}
                   {record && <i aria-hidden="true" />}
+                  {hasLog && <b className="daily-log-dot" aria-hidden="true" />}
                 </button>
               );
             })}
@@ -336,11 +461,13 @@ export function CalendarPage({
               </>
             )}
             <span className="legend-today" /> Today
+            <span className="legend-log" /> Daily log
           </div>
+          <p className="calendar-shortcuts">Drag or Shift+Click for range · ← → navigate days · T today</p>
         </section>
 
         <section
-          className="period-form-card"
+          className={`period-form-card${rangeFormFocus ? " range-form-focus" : ""}`}
           aria-labelledby="period-form-title"
         >
           <span className="form-icon">
@@ -352,6 +479,9 @@ export function CalendarPage({
           <p className="form-intro">
             Choose a date on the calendar or enter dates below.
           </p>
+          <button type="button" className={`range-mode-pill${rangeMode ? " active" : ""}`} aria-pressed={rangeMode} onClick={() => { setRangeMode((active) => !active); setRangeTapStart(null); setRangePreview(null); }}>
+            Select range on calendar{rangeTapStart ? " · choose end date" : ""}
+          </button>
           <form onSubmit={submitPeriod} noValidate>
             <div className="form-field">
               <label htmlFor="period-start">
