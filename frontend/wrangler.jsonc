@@ -1,0 +1,14 @@
+// Cloudflare Workers static-assets deployment for TruePhase.
+// The site is static: no Worker script runs, Cloudflare only serves dist/.
+// Build with `npm run build` first; `npx wrangler deploy` uploads dist/.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Must match the Worker's name in the Cloudflare dashboard.
+  "name": "truephasedev",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Serve index.html for app paths such as /calendar and /demo.
+    "not_found_handling": "single-page-application"
+  }
+}

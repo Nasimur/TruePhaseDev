@@ -22,7 +22,7 @@ Everything described here is on `main`. Work that is still planned is listed in 
 └─────────────────────────────────────────────────────────────────┘
               │
               ▼
-     Static host: Cloudflare Pages (HTML, JS, CSS, icons). It never receives health data.
+     Static host: Cloudflare Workers static assets (HTML, JS, CSS, icons). It never receives health data.
 ```
 
 ## Layers

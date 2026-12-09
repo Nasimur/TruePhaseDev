@@ -101,7 +101,7 @@ See [PRIVACY.md](PRIVACY.md) for the full data-handling details and limitations.
 
 ## Deploy
 
-Build the static site from `frontend/` with `npm run build`, then publish the generated `frontend/dist/` directory on a static host. Configure HTTPS and a single-page-app fallback that serves `index.html` for app routes such as `/calendar` and `/insights`. No backend service is required. The site is set up for Cloudflare Pages, including security headers in `frontend/public/_headers`.
+Build the static site from `frontend/` with `npm run build`, then publish the generated `frontend/dist/` directory on a static host. Configure HTTPS and a single-page-app fallback that serves `index.html` for app routes such as `/calendar` and `/insights`. No backend service is required. It is hosted on Cloudflare Workers static assets (`frontend/wrangler.jsonc`), with security headers in `frontend/public/_headers`.
 
 See [frontend/README.md](frontend/README.md#deploying) for PWA behavior, hosting details, browser limitations and recovery steps.
 
