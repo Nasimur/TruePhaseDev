@@ -3,7 +3,6 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import type { DailyLog, PeriodRecord } from "../models/types";
@@ -39,6 +38,68 @@ function coveringPeriod(date: string, records: PeriodRecord[], today: string) {
   );
 }
 
+function PredictionVisual() {
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  function move(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "touch") return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
+    const y = ((event.clientY - bounds.top) / bounds.height) * 2 - 1;
+    setTilt({ x: Math.max(-10, Math.min(10, -y * 10)), y: Math.max(-10, Math.min(10, x * 10)) });
+  }
+  return (
+    <div
+      className="prediction-visual"
+      aria-hidden="true"
+      onPointerMove={move}
+      onPointerLeave={() => setTilt({ x: 0, y: 0 })}
+      style={{ transform: `perspective(420px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)` }}
+    >
+      <svg viewBox="0 0 88 88" role="presentation">
+        <defs>
+          <linearGradient id="visual-tile" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#fff8f1" /><stop offset="1" stopColor="#F6ECE3" />
+          </linearGradient>
+          <radialGradient id="uterus-clay" cx="34%" cy="22%" r="80%">
+            <stop offset="0" stopColor="#ffbdc0" /><stop offset=".42" stopColor="#f28b9c" /><stop offset="1" stopColor="#d94e67" />
+          </radialGradient>
+          <radialGradient id="ovary-clay" cx="30%" cy="20%" r="85%">
+            <stop offset="0" stopColor="#ffd0c9" /><stop offset=".5" stopColor="#ef8e9a" /><stop offset="1" stopColor="#c95268" />
+          </radialGradient>
+          <linearGradient id="glass-orbit" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#fff" stopOpacity=".9" /><stop offset=".45" stopColor="#fff" stopOpacity=".22" /><stop offset="1" stopColor="#fff" stopOpacity=".72" />
+          </linearGradient>
+          <radialGradient id="pearl" cx="28%" cy="22%" r="75%">
+            <stop offset="0" stopColor="#fff" /><stop offset=".38" stopColor="#fff4df" /><stop offset="1" stopColor="#e85d75" />
+          </radialGradient>
+          <filter id="soft-shadow" x="-40%" y="-40%" width="180%" height="190%">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="blur" /><feOffset dy="3" result="offset" /><feColorMatrix in="offset" type="matrix" values="0 0 0 0 0.36 0 0 0 0 0.16 0 0 0 0 0.2 0 0 0 .25 0" result="shade" /><feMerge><feMergeNode in="shade" /><feMergeNode in="SourceGraphic" /></feMerge>
+          </filter>
+          <filter id="pearl-glow" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="3" /></filter>
+        </defs>
+        <rect x="5" y="5" width="78" height="78" rx="24" fill="url(#visual-tile)" />
+        <ellipse className="prediction-orbit orbit-back" cx="44" cy="44" rx="32" ry="19" fill="none" stroke="url(#glass-orbit)" strokeWidth="3.2" />
+        <ellipse className="prediction-orbit orbit-inner" cx="44" cy="44" rx="25" ry="31" fill="none" stroke="#fff" strokeOpacity=".28" strokeWidth="1.1" />
+        <g className="prediction-anatomy" filter="url(#soft-shadow)">
+          <path d="M28 34 C24 31 21 31 18 33 C15 36 16 41 19 43 C22 45 26 44 30 41 C30 48 33 54 39 59 L42 62 C43 63 45 63 46 62 L49 59 C55 54 58 48 58 41 C62 44 66 45 69 43 C72 41 73 36 70 33 C67 31 64 31 60 34 C56 31 52 29 48 29 L44 33 L40 29 C36 29 32 31 28 34Z" fill="url(#uterus-clay)" />
+          <path d="M31 35 C35 32 39 33 44 37 C49 33 53 32 57 35 C55 40 53 45 52 49 C50 54 47 57 44 59 C41 57 38 54 36 49 C35 45 33 40 31 35Z" fill="#f9a6ad" opacity=".55" />
+          <path d="M29 37 C25 39 24 41 22 42 M59 37 C63 39 64 41 66 42" fill="none" stroke="#c94d64" strokeOpacity=".65" strokeWidth="2.2" strokeLinecap="round" />
+          <ellipse cx="20" cy="45" rx="4.4" ry="5.5" fill="url(#ovary-clay)" />
+          <ellipse cx="68" cy="45" rx="4.4" ry="5.5" fill="url(#ovary-clay)" />
+          <path d="M38 35 C40 33 42 33 44 35 C46 33 48 33 50 35" fill="none" stroke="#fff2ef" strokeOpacity=".85" strokeWidth="1.5" strokeLinecap="round" />
+        </g>
+        <ellipse className="prediction-orbit orbit-front" cx="44" cy="44" rx="32" ry="19" fill="none" stroke="url(#glass-orbit)" strokeWidth="2.2" />
+        <circle className="prediction-pearl-glow" cx="70" cy="34" r="6" fill="#e85d75" opacity=".32" filter="url(#pearl-glow)" />
+        <circle className="prediction-pearl" cx="70" cy="34" r="4.3" fill="url(#pearl)" stroke="#fff" strokeOpacity=".9" strokeWidth="1.2" />
+        <circle className="prediction-phase-pearl pearl-one" cx="18" cy="53" r="2.6" fill="url(#pearl)" stroke="#fff" strokeOpacity=".8" strokeWidth=".8" />
+        <circle className="prediction-phase-pearl pearl-two" cx="61" cy="66" r="2.2" fill="url(#pearl)" stroke="#fff" strokeOpacity=".8" strokeWidth=".8" />
+        <g className="prediction-next-badge"><rect x="53" y="55" width="27" height="12" rx="6" fill="#fffaf7" fillOpacity=".88" stroke="#fff" strokeOpacity=".9" /><text x="66.5" y="63.2" textAnchor="middle" fill="#a33a50" fontSize="5.2" fontFamily="sans-serif" fontWeight="700" letterSpacing=".45">NEXT</text></g>
+        <path d="M22 23 C34 13 54 13 66 23" fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="1.3" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+}
+
 export function CalendarPage({
   repository = indexedDbPeriodRepository,
 }: {
@@ -49,6 +110,7 @@ export function CalendarPage({
   const [monthDirection, setMonthDirection] = useState<"previous" | "next">("next");
   const [selectedDate, setSelectedDate] = useState(today);
   const [periods, setPeriods] = useState<PeriodRecord[]>([]);
+  const [predictionRevision, setPredictionRevision] = useState(0);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [errors, setErrors] = useState<PeriodFormErrors>({});
   const [notice, setNotice] = useState("");
@@ -62,6 +124,7 @@ export function CalendarPage({
   const [rangeFormFocus, setRangeFormFocus] = useState(false);
   const dragRef = useRef<{ anchor: string; last: string; pointerId: number; x: number; y: number; active: boolean } | null>(null);
   const suppressClickRef = useRef(false);
+  const hasFuturePeriodDate = form.startDate > today || Boolean(form.endDate && form.endDate > today);
 
   const readDailyLogs = useCallback(() => indexedDbDailyLogRepository.list().then(setDailyLogs).catch(() => undefined), []);
   function navigateMonth(next: Date) {
@@ -165,6 +228,7 @@ export function CalendarPage({
         const d = new Date(`${selectedDate}T00:00:00Z`);
         d.setUTCDate(d.getUTCDate() + (event.key === "ArrowLeft" ? -1 : 1));
         const next = dateKey(d);
+        if (next > today) return;
         setSelectedDate(next); navigateMonth(monthForKey(next));
         if (target?.closest(".calendar-day")) window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-calendar-date="${next}"]`)?.focus());
       }
@@ -186,12 +250,16 @@ export function CalendarPage({
       endDate: record.endDate ?? "",
     });
     setMonth(monthForKey(record.startDate));
-    setErrors({});
+    setErrors({
+      startDate: record.startDate > today ? "Period dates cannot be in the future." : undefined,
+      endDate: record.endDate && record.endDate > today ? "Period dates cannot be in the future." : undefined,
+    });
     setNotice("");
   }
 
   function selectDate(key: string, shiftKey = false) {
     if (suppressClickRef.current) { suppressClickRef.current = false; return; }
+    if (key > today) return;
     if (shiftKey) {
       const anchor = rangeTapStart ?? selectedDate;
       if (anchor !== key) finishRange(anchor, key);
@@ -213,12 +281,13 @@ export function CalendarPage({
   }
 
   function startPointerRange(event: ReactPointerEvent<HTMLButtonElement>, key: string) {
-    if (event.button !== 0 || event.target instanceof HTMLInputElement || rangeMode) return;
+    if (key > today || event.button !== 0 || event.target instanceof HTMLInputElement || rangeMode) return;
     dragRef.current = { anchor: key, last: key, pointerId: event.pointerId, x: event.clientX, y: event.clientY, active: false };
   }
   function movePointerRange(event: ReactPointerEvent<HTMLButtonElement>, key: string) {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
+    if (key > today) key = today;
     if (!drag.active && (key !== drag.anchor || Math.hypot(event.clientX - drag.x, event.clientY - drag.y) >= 6)) drag.active = true;
     if (drag.active) {
       if (event.cancelable) event.preventDefault();
@@ -236,6 +305,8 @@ export function CalendarPage({
       endDate: form.endDate || null,
     };
     const nextErrors = validatePeriod(candidate, periods);
+    if (candidate.startDate > today) nextErrors.startDate = "Period dates cannot be in the future.";
+    if (candidate.endDate && candidate.endDate > today) nextErrors.endDate = "Period dates cannot be in the future.";
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
 
@@ -243,6 +314,7 @@ export function CalendarPage({
     try {
       await repository.save(candidate);
       setPeriods(await repository.list());
+      setPredictionRevision((revision) => revision + 1);
       setMonth(monthForKey(candidate.startDate));
       setForm({
         id: candidate.id,
@@ -271,6 +343,7 @@ export function CalendarPage({
     try {
       await repository.remove(form.id);
       setPeriods(await repository.list());
+      setPredictionRevision((revision) => revision + 1);
       setForm(emptyForm);
       setErrors({});
       setNotice("Period removed from this device.");
@@ -320,11 +393,9 @@ export function CalendarPage({
       </div>
 
       {!loading && showPrediction && (
-        <section className="prediction-card" key={periods.map((period) => `${period.id}:${period.startDate}:${period.endDate ?? ""}`).join("|")} aria-labelledby="prediction-title">
-          <span className="prediction-icon" aria-hidden="true">
-            <Sparkles size={21} />
-          </span>
-          <div className="prediction-copy">
+        <section className="prediction-card" key={`${predictionRevision}:${periods.map((period) => `${period.id}:${period.startDate}:${period.endDate ?? ""}`).join("|")}`} aria-labelledby="prediction-title">
+          <PredictionVisual />
+          <div className="prediction-copy prediction-reveal">
             <p className="calendar-caption">NEXT PERIOD ESTIMATE</p>
             {prediction.kind === "estimate" ? (
               <>
@@ -335,7 +406,7 @@ export function CalendarPage({
                 </h2>
                 <p>
                   Most likely on {displayDate(prediction.nextStartDate)} ·{" "}
-                  {prediction.confidence.level} confidence · based on{" "}
+                  <span className={`confidence-badge ${prediction.confidence.level}`}>{prediction.confidence.level} confidence</span> · based on{" "}
                   {prediction.cyclesUsed} recent cycles
                   {prediction.overdue ? ". This estimate is now overdue." : "."}
                 </p>
@@ -432,11 +503,14 @@ export function CalendarPage({
                   role="gridcell"
                   aria-label={`${fullLabel}${record ? ", recorded period" : estimatedStart ? ", most likely estimated period start" : estimated ? ", within estimated period start range" : ""}${hasLog ? ", has daily log" : ""}`}
                   aria-selected={selected}
-                  className={`calendar-day${outside ? " outside" : ""}${estimated && !record ? " estimated" : ""}${estimatedStart && !record ? " estimated-start" : ""}${record ? " recorded" : ""}${isPeriodStart ? " period-start" : ""}${isPeriodEnd ? " period-end" : ""}${isSingleDay ? " period-single-day" : ""}${key === today ? " today" : ""}${selected ? " selected" : ""}${hasLog ? " has-log" : ""}${inPreview ? " range-preview" : ""}${rangeTapStart === key ? " range-anchor" : ""}`}
+                  className={`calendar-day${outside ? " outside" : ""}${key > today ? " future" : ""}${estimated && !record ? " estimated" : ""}${estimatedStart && !record ? " estimated-start" : ""}${record ? " recorded" : ""}${isPeriodStart ? " period-start" : ""}${isPeriodEnd ? " period-end" : ""}${isSingleDay ? " period-single-day" : ""}${key === today ? " today" : ""}${selected ? " selected" : ""}${hasLog ? " has-log" : ""}${inPreview ? " range-preview" : ""}${rangeTapStart === key ? " range-anchor" : ""}`}
                   onPointerDown={(event) => startPointerRange(event, key)}
                   onPointerMove={(event) => movePointerRange(event, key)}
                   onPointerEnter={(event) => movePointerRange(event, key)}
                   onClick={(event) => selectDate(key, event.shiftKey)}
+                  aria-disabled={key > today}
+                  title={key > today ? "Cannot record future dates" : fullLabel}
+                  tabIndex={key > today ? -1 : undefined}
                 >
                   <span>{date.getUTCDate()}</span>
                   {isSingleDay ? (
@@ -491,14 +565,16 @@ export function CalendarPage({
                 id="period-start"
                 type="date"
                 required
+                max={today}
                 value={form.startDate}
                 aria-invalid={Boolean(errors.startDate)}
                 aria-describedby={
                   errors.startDate ? "period-start-error" : undefined
                 }
                 onChange={(event) => {
-                  setForm({ ...form, startDate: event.target.value });
-                  setErrors({ ...errors, startDate: undefined });
+                  const value = event.target.value;
+                  setForm({ ...form, startDate: value });
+                  setErrors({ ...errors, startDate: value > today ? "Period dates cannot be in the future." : undefined });
                 }}
               />
               {errors.startDate && (
@@ -514,14 +590,16 @@ export function CalendarPage({
               <input
                 id="period-end"
                 type="date"
+                max={today}
                 value={form.endDate}
                 aria-invalid={Boolean(errors.endDate)}
                 aria-describedby={
                   errors.endDate ? "period-end-error" : "period-end-help"
                 }
                 onChange={(event) => {
-                  setForm({ ...form, endDate: event.target.value });
-                  setErrors({ ...errors, endDate: undefined });
+                  const value = event.target.value;
+                  setForm({ ...form, endDate: value });
+                  setErrors({ ...errors, endDate: value > today ? "Period dates cannot be in the future." : undefined });
                 }}
               />
               {errors.endDate ? (
@@ -537,7 +615,7 @@ export function CalendarPage({
             <button
               className="primary-button form-submit"
               type="submit"
-              disabled={saving || loading}
+              disabled={saving || loading || hasFuturePeriodDate}
             >
               {saving ? "Saving…" : form.id ? "Save changes" : "Add period"}
             </button>
