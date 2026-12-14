@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import type { DailyLog, PeriodRecord } from "../models/types";
 import { DailyLogForm } from "../features/dailyLogs/DailyLogForm";
+import { YearView } from "../features/periods/YearView";
 import { indexedDbDailyLogRepository } from "../features/periods/dailyLogRepository";
 import { useLocalTodayKey } from "../features/periods/useLocalTodayKey";
 import {
@@ -111,6 +112,7 @@ export function CalendarPage({
 }) {
   const today = useLocalTodayKey();
   const [month, setMonth] = useState(() => monthForKey(today));
+  const [view, setView] = useState<"month" | "year">("month");
   const previousToday = useRef(today);
   const [monthDirection, setMonthDirection] = useState<"previous" | "next">("next");
   const [selectedDate, setSelectedDate] = useState(today);
@@ -478,15 +480,21 @@ export function CalendarPage({
         <section className="calendar-card" data-month-direction={monthDirection} aria-label="Period calendar">
           <div className="calendar-toolbar">
             <div>
-              <p className="calendar-caption">MONTHLY VIEW</p>
-              <h2>{monthLabel}</h2>
+              <div className="calendar-caption-row">
+                <p className="calendar-caption">{view === "month" ? "MONTHLY VIEW" : "YEARLY VIEW"}</p>
+                <div className="view-toggle" role="group" aria-label="Calendar view">
+                  <button type="button" aria-pressed={view === "month"} onClick={() => setView("month")}>Month</button>
+                  <button type="button" aria-pressed={view === "year"} onClick={() => setView("year")}>Year</button>
+                </div>
+              </div>
+              <h2>{view === "month" ? monthLabel : month.getUTCFullYear()}</h2>
             </div>
             <div className="calendar-controls">
               <button
                 type="button"
                 className="icon-button"
-                aria-label="Previous month"
-                onClick={() => navigateMonth(shiftedMonth(month, -1))}
+                aria-label={view === "month" ? "Previous month" : "Previous year"}
+                onClick={() => navigateMonth(shiftedMonth(month, view === "month" ? -1 : -12))}
               >
                 <ChevronLeft size={19} />
               </button>
@@ -500,14 +508,24 @@ export function CalendarPage({
               <button
                 type="button"
                 className="icon-button"
-                aria-label="Next month"
-                onClick={() => navigateMonth(shiftedMonth(month, 1))}
+                aria-label={view === "month" ? "Next month" : "Next year"}
+                onClick={() => navigateMonth(shiftedMonth(month, view === "month" ? 1 : 12))}
               >
                 <ChevronRight size={19} />
               </button>
             </div>
           </div>
 
+          {view === "year" ? (
+            <YearView
+              year={month.getUTCFullYear()}
+              periods={periods}
+              loggedDates={loggedDates}
+              prediction={showPrediction ? prediction : null}
+              today={today}
+              onOpenMonth={(next) => { navigateMonth(next); setView("month"); }}
+            />
+          ) : (
           <div className="calendar-grid" key={`${dateKey(month)}:${periods.map((period) => `${period.id}:${period.startDate}:${period.endDate ?? ""}`).join("|")}`} role="grid" aria-label={monthLabel}>
             {weekdays.map((day) => (
               <span key={day} className="weekday" role="columnheader">
@@ -522,10 +540,12 @@ export function CalendarPage({
               const isPeriodEnd = Boolean(record && key === periodEnd);
               const isSingleDay = isPeriodStart && isPeriodEnd;
               const estimated =
+                showPrediction &&
                 prediction.kind === "estimate" &&
                 key >= prediction.uncertainty.earliestStartDate &&
                 key <= prediction.uncertainty.latestStartDate;
               const estimatedStart =
+                showPrediction &&
                 prediction.kind === "estimate" &&
                 key === prediction.nextStartDate;
               const outside = date.getUTCMonth() !== month.getUTCMonth();
@@ -569,9 +589,10 @@ export function CalendarPage({
               );
             })}
           </div>
+          )}
           <div className="calendar-legend">
             <span className="legend-dot" /> Recorded period{" "}
-            {prediction.kind === "estimate" && (
+            {showPrediction && prediction.kind === "estimate" && (
               <>
                 <span className="legend-estimated" /> Estimated range{" "}
               </>
@@ -579,7 +600,7 @@ export function CalendarPage({
             <span className="legend-today" /> Today
             <span className="legend-log" /> Daily log
           </div>
-          <p className="calendar-shortcuts">Drag or Shift+Click for range · ← → navigate days · T today</p>
+          <p className="calendar-shortcuts">{view === "month" ? "Drag or Shift+Click for range · ← → navigate days · T today" : "Select a month to open it"}</p>
         </section>
 
         <section
