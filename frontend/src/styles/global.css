@@ -2419,3 +2419,38 @@ button:active, .feature-card:active, .nav-link:active { transform: scale(.98); }
 @media (prefers-reduced-motion: reduce) {
   .logged-day-item { transition: none; }
 }
+
+/* Month / Year toggle and the 12-month view. */
+.calendar-caption-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.calendar-caption-row .calendar-caption { margin: 0; }
+.view-toggle { display: inline-flex; padding: 2px; border: 1px solid var(--hairline); border-radius: 999px; background: var(--surface-inset); }
+.view-toggle button { padding: 3px 11px; border: 0; border-radius: 999px; color: var(--text-muted); background: transparent; font-size: 11px; font-weight: 700; cursor: pointer; }
+.view-toggle button:hover { color: var(--accent); }
+.view-toggle button[aria-pressed="true"] { color: #fff; background: var(--accent); }
+.year-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.year-month { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--hairline); border-radius: 12px; color: var(--text-primary); background: var(--surface-raised); text-align: left; cursor: pointer; transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+.year-month:hover { border-color: var(--rose); transform: translateY(-1px); box-shadow: 0 6px 16px rgb(68 43 54 / 7%); }
+.year-month.current { border-color: color-mix(in srgb, var(--accent) 45%, var(--hairline)); }
+.year-month-name { font-size: 12px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; }
+.year-month-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.year-day { height: 6px; border-radius: 3px; background: #efe7e5; }
+.year-day.blank { background: transparent; }
+.year-day.future { opacity: .55; }
+.year-day.log { background: color-mix(in srgb, var(--sage) 38%, #efe7e5); }
+.year-day.estimated { background: var(--forecast-soft); box-shadow: inset 0 0 0 1px var(--forecast-border); opacity: 1; }
+.year-day.period { background: #c9718f; opacity: 1; }
+.year-day.today { box-shadow: 0 0 0 1.5px var(--accent); }
+[data-theme="dark"] .view-toggle { border-color: var(--dark-border); background: var(--dark-surface-input); }
+[data-theme="dark"] .view-toggle button { color: var(--dark-text-muted); }
+[data-theme="dark"] .view-toggle button[aria-pressed="true"] { color: #241b20; background: var(--dark-accent); }
+[data-theme="dark"] .year-month { color: var(--dark-text); border-color: var(--dark-border); background: var(--dark-surface-raised); }
+[data-theme="dark"] .year-month:hover { border-color: var(--dark-accent); box-shadow: none; }
+[data-theme="dark"] .year-month.current { border-color: var(--dark-border-strong); }
+[data-theme="dark"] .year-day { background: #3c3e46; }
+[data-theme="dark"] .year-day.blank { background: transparent; }
+[data-theme="dark"] .year-day.log { background: color-mix(in srgb, var(--sage) 45%, #3c3e46); }
+[data-theme="dark"] .year-day.period { background: var(--dark-accent); }
+[data-theme="dark"] .year-day.today { box-shadow: 0 0 0 1.5px var(--dark-accent-hover); }
+@media (max-width: 1100px) { .year-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .year-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; } .year-month { padding: 10px; } }
+@media (prefers-reduced-motion: reduce) { .year-month { transition: none; } .year-month:hover { transform: none; } }
