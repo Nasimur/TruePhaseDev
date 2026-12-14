@@ -6,7 +6,17 @@
     "minCycles": 2,
     "recentCycles": 6,
     "windowQuantile": 0.8,
-    "confidenceToleranceDays": 2
+    "confidenceToleranceDays": 2,
+    "missedLog": {
+      "minOtherCycles": 3,
+      "maxSpreadDays": 4,
+      "toleranceDays": 3
+    },
+    "personalRange": {
+      "longWindowCycles": 12,
+      "variableSpreadDays": 4,
+      "factor": 1.2
+    }
   },
   "selectedMethod": "weighted",
   "estimators": {

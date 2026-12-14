@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PeriodRecord } from "../../models/types";
-import { predictNextPeriod } from "./predictNextPeriod";
+import { addCalendarDays, predictNextPeriod } from "./predictNextPeriod";
 
 const record = (
   id: string,
@@ -61,6 +61,114 @@ describe("predictNextPeriod", () => {
       },
       cyclesUsed: 6,
       confidence: { score: 0.823, level: "high" },
+    });
+  });
+
+  // Builds a history from start dates: each period lasts 5 days, the last is ongoing.
+  const fromStarts = (prefix: string, starts: string[]): PeriodRecord[] =>
+    starts.map((start, index) =>
+      record(
+        `${prefix}${index + 1}`,
+        start,
+        index === starts.length - 1 ? null : addCalendarDays(start, 4),
+      ),
+    );
+
+  it("leaves out a gap that looks like a missed log (Python reference)", () => {
+    // 28-day cycles, but the period around March 30 was never logged: a 56-day gap.
+    const withGap = fromStarts("m", [
+      "2026-01-05",
+      "2026-02-02",
+      "2026-03-02",
+      "2026-04-27",
+      "2026-05-25",
+      "2026-06-22",
+      "2026-07-20",
+    ]);
+    const result = predictNextPeriod(withGap, "2026-07-20");
+
+    expect(result).toMatchObject({
+      kind: "estimate",
+      nextStartDate: "2026-08-17",
+      cycleLengthDays: 28,
+      uncertainty: {
+        earliestStartDate: "2026-08-14",
+        latestStartDate: "2026-08-20",
+        basis: "5 recent cycles, +/-3 days; 1 likely missed log(s) left out",
+      },
+      cyclesUsed: 5,
+      confidence: { score: 0.775, level: "high" },
+    });
+
+    // Logging the missing period gives the same date, so the gap no longer misleads the estimate.
+    const complete = fromStarts("f", [
+      "2026-01-05",
+      "2026-02-02",
+      "2026-03-02",
+      "2026-03-30",
+      "2026-04-27",
+      "2026-05-25",
+      "2026-06-22",
+      "2026-07-20",
+    ]);
+    expect(predictNextPeriod(complete, "2026-07-20")).toMatchObject({
+      nextStartDate: "2026-08-17",
+      uncertainty: { basis: "6 recent cycles, +/-2 days" },
+    });
+  });
+
+  it("widens the range to the person's own spread for variable cycles (Python reference)", () => {
+    // Cycles of 24, 35, 27, 38, 25 and 33 days.
+    const result = predictNextPeriod(
+      fromStarts("v", [
+        "2026-01-01",
+        "2026-01-25",
+        "2026-03-01",
+        "2026-03-28",
+        "2026-05-05",
+        "2026-05-30",
+        "2026-07-02",
+      ]),
+      "2026-07-01",
+    );
+
+    expect(result).toMatchObject({
+      kind: "estimate",
+      nextStartDate: "2026-08-01",
+      cycleLengthDays: 30,
+      uncertainty: {
+        earliestStartDate: "2026-07-25",
+        latestStartDate: "2026-08-08",
+        basis: "6 recent cycles, +/-7 days; widened for variable cycles",
+      },
+      confidence: { score: 0.429, level: "low" },
+    });
+  });
+
+  it("keeps a long gap in an irregular history instead of calling it a missed log", () => {
+    // Cycles of 24, 35, 56, 25 and 35 days: too variable to tell a missed log apart.
+    const result = predictNextPeriod(
+      fromStarts("i", [
+        "2026-01-01",
+        "2026-01-25",
+        "2026-03-01",
+        "2026-04-26",
+        "2026-05-21",
+        "2026-06-25",
+      ]),
+      "2026-07-01",
+    );
+
+    expect(result).toMatchObject({
+      kind: "estimate",
+      nextStartDate: "2026-07-29",
+      cycleLengthDays: 34,
+      uncertainty: {
+        earliestStartDate: "2026-07-14",
+        latestStartDate: "2026-08-13",
+        basis: "5 recent cycles, +/-15 days; widened for variable cycles",
+      },
+      cyclesUsed: 5,
     });
   });
 

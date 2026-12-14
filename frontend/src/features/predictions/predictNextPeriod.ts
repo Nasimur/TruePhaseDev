@@ -6,6 +6,16 @@ const MAX_CYCLE_DAYS = 90;
 const MIN_CYCLES = 2;
 const RECENT_CYCLES = 6;
 const MIN_CALIBRATION_ROWS = 30;
+// Missed logs: a gap of about 2x or 3x the usual cycle, in an otherwise steady
+// history, is treated as periods that were never logged and is left out.
+const MISSED_LOG_MIN_OTHER_CYCLES = 3;
+const MISSED_LOG_MAX_SPREAD_DAYS = 4;
+const MISSED_LOG_TOLERANCE_DAYS = 3;
+// Personal ranges: when cycles vary a lot, the window is at least
+// PERSONAL_RANGE_FACTOR x the person's own spread.
+const LONG_WINDOW_CYCLES = 12;
+const VARIABLE_SPREAD_DAYS = 4;
+const PERSONAL_RANGE_FACTOR = 1.2;
 
 type ConfidenceLevel = "low" | "medium" | "high";
 
@@ -113,6 +123,20 @@ function spreadBand(spread: number): string {
   return spread <= 2 ? "low" : spread <= 4 ? "medium" : "high";
 }
 
+/** True when `gap` is about 2 or 3 usual cycles, so 1-2 periods were probably not logged. */
+function looksLikeMissedLog(gap: number, others: readonly number[]): boolean {
+  if (others.length < MISSED_LOG_MIN_OTHER_CYCLES) return false;
+  const usual = median(others);
+  const spread = sampleSpread(others);
+  const multiple = Math.round(gap / usual);
+  return (
+    spread <= MISSED_LOG_MAX_SPREAD_DAYS &&
+    multiple >= 2 &&
+    Math.abs(gap - multiple * usual) <=
+      MISSED_LOG_TOLERANCE_DAYS + multiple * spread
+  );
+}
+
 function confidenceLevel(score: number): ConfidenceLevel {
   return score >= 0.75 ? "high" : score >= 0.55 ? "medium" : "low";
 }
@@ -170,8 +194,15 @@ export function predictNextPeriod(
     .map((period, index) =>
       daysBetween(history[index]!.startDate, period.startDate),
     );
-  const validCycles = allCycles.filter(
+  const plausibleCycles = allCycles.filter(
     (length) => length >= MIN_CYCLE_DAYS && length <= MAX_CYCLE_DAYS,
+  );
+  const validCycles = plausibleCycles.filter(
+    (length, index) =>
+      !looksLikeMissedLog(length, [
+        ...plausibleCycles.slice(0, index),
+        ...plausibleCycles.slice(index + 1),
+      ]),
   );
   if (validCycles.length < MIN_CYCLES) {
     return {
@@ -183,6 +214,13 @@ export function predictNextPeriod(
 
   const recent = validCycles.slice(-RECENT_CYCLES);
   const spread = sampleSpread(recent);
+  const personalSpread = Math.max(
+    spread,
+    sampleSpread(validCycles.slice(-LONG_WINDOW_CYCLES)),
+  );
+  // A variable history (recently or over the last 12 cycles) uses the variable
+  // calibration group and a window that covers the person's own spread.
+  const variable = personalSpread > VARIABLE_SPREAD_DAYS;
   const fallback = median(recent);
   const nthLast = (position: number) =>
     validCycles.length >= position
@@ -214,7 +252,7 @@ export function predictNextPeriod(
   );
 
   const broadBand = historyBand(validCycles.length);
-  const specificKey = `${broadBand}|${spreadBand(spread)}`;
+  const specificKey = `${broadBand}|${spreadBand(variable ? personalSpread : spread)}`;
   const candidates = [specificKey, `${broadBand}|*`, "*|*"];
   const group = candidates.find((key) => {
     const row = MODEL.calibration[key as keyof typeof MODEL.calibration];
@@ -222,25 +260,27 @@ export function predictNextPeriod(
   })!;
   const calibration =
     MODEL.calibration[group as keyof typeof MODEL.calibration];
-  const excludedCycles = allCycles.length - validCycles.length;
-  const excludedText = excludedCycles
-    ? `; ${excludedCycles} unusual gap(s) left out`
-    : "";
+  const halfWidthDays = variable
+    ? Math.max(
+        calibration.halfWidthDays,
+        Math.round(PERSONAL_RANGE_FACTOR * personalSpread),
+      )
+    : calibration.halfWidthDays;
+  const excludedCycles = allCycles.length - plausibleCycles.length;
+  const missedLogs = plausibleCycles.length - validCycles.length;
+  const excludedText =
+    (excludedCycles ? `; ${excludedCycles} unusual gap(s) left out` : "") +
+    (missedLogs ? `; ${missedLogs} likely missed log(s) left out` : "") +
+    (variable ? "; widened for variable cycles" : "");
 
   return {
     kind: "estimate",
     nextStartDate,
     cycleLengthDays,
     uncertainty: {
-      earliestStartDate: addCalendarDays(
-        nextStartDate,
-        -calibration.halfWidthDays,
-      ),
-      latestStartDate: addCalendarDays(
-        nextStartDate,
-        calibration.halfWidthDays,
-      ),
-      basis: `${recent.length} recent cycles, +/-${calibration.halfWidthDays} days${excludedText}`,
+      earliestStartDate: addCalendarDays(nextStartDate, -halfWidthDays),
+      latestStartDate: addCalendarDays(nextStartDate, halfWidthDays),
+      basis: `${recent.length} recent cycles, +/-${halfWidthDays} days${excludedText}`,
     },
     cyclesUsed: recent.length,
     overdue: nextStartDate < today,

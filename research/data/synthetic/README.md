@@ -92,17 +92,18 @@ Current model (`results/prediction_model.json`), seed 8:
 | Scenario | Estimates | Mean error (days) | Within ±2 days | Truth inside shown range |
 | --- | --- | --- | --- | --- |
 | regular | 60 / 60 | 0.97 | 95% | 97% |
-| variable | 60 / 60 | 2.50 | 60% | 82% |
-| irregular | 40 / 40 | 8.65 | 22% | 38% |
+| variable | 60 / 60 | 2.50 | 60% | 83% |
+| irregular | 40 / 40 | 8.65 | 22% | 78% |
 | short-history | 17 / 30 | 1.47 | 76% | 88% |
-| missed-log | 30 / 30 | 4.70 | 43% | 67% |
+| missed-log | 30 / 30 | 2.17 | 83% | 90% |
 | corrected-entry | 30 / 30 | 1.80 | 73% | 87% |
 
 - **Regular and variable histories match the Kaggle results.** The range is meant to cover 80% of outcomes, and it does for these two groups.
-- **The range is far too narrow for irregular cycles.** The calibration table comes from Kaggle, whose most variable group is still fairly regular. The `6+|high` group gives ±5 days, but irregular people need much more. This is worth fixing before showing ranges to irregular users.
-- **Missed logs are mostly invisible.** 28 of the 30 merged gaps are 47–87 days, under the 90-day cut-off, so they are counted as real cycles and pull the estimate late. A rule such as "a gap close to twice the usual cycle is probably a missed log" could help.
+- **Irregular cycles now get personal ranges.** Before, the Kaggle table gave them about ±5 days and covered only 38% of outcomes. Widening the range to 1.2 × the person's own spread raised that to 78%. The estimate itself is still about 9 days off on average: their cycles are hard to predict, and the range now says so.
+- **Missed logs are now detected.** 28 of the 30 merged gaps are 47–87 days, under the 90-day cut-off, so they used to count as real cycles: mean error 4.70 days, 67% in range. A gap close to 2 or 3 usual cycles in a steady history is now left out, giving 2.17 days and 90%.
+- See "Missed logs and personal ranges" in [`PREDICTOR.md`](../../PREDICTOR.md) for both rules and their Kaggle results.
 - **Short histories behave as specified.** 13 of 30 return `insufficient-data` (10 `too-few-cycles`, 3 `ongoing-only`).
-- **The app's validation catches about half of the typing mistakes.** Before correction, 13 of 30 raw histories are rejected as `inconsistent-records`. The 17 that are accepted have a mean error of 3.71 days, against 1.80 after correction.
+- **The app's validation catches about half of the typing mistakes.** Before correction, 13 of 30 raw histories are rejected as `inconsistent-records`. The 17 that are accepted have a mean error of 3.41 days, against 1.80 after correction. (It was 3.71 before the missed-log rule, which also catches some `wrong-year` mistakes.)
 
 ## Limitations
 

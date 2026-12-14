@@ -17,7 +17,7 @@
     "medianAbsoluteErrorDays": 2.0,
     "withinTwoDays": 0.6,
     "meanSignedErrorDays": 0.067,
-    "truthInsideRange": 0.817
+    "truthInsideRange": 0.833
   },
   "irregular": {
     "people": 40,
@@ -27,7 +27,7 @@
     "medianAbsoluteErrorDays": 7.5,
     "withinTwoDays": 0.225,
     "meanSignedErrorDays": -1.7,
-    "truthInsideRange": 0.375
+    "truthInsideRange": 0.775
   },
   "short-history": {
     "people": 30,
@@ -46,11 +46,11 @@
     "people": 30,
     "estimates": 30,
     "insufficientData": {},
-    "meanAbsoluteErrorDays": 4.7,
-    "medianAbsoluteErrorDays": 3.5,
-    "withinTwoDays": 0.433,
-    "meanSignedErrorDays": 3.833,
-    "truthInsideRange": 0.667
+    "meanAbsoluteErrorDays": 2.167,
+    "medianAbsoluteErrorDays": 1.5,
+    "withinTwoDays": 0.833,
+    "meanSignedErrorDays": 0.167,
+    "truthInsideRange": 0.9
   },
   "corrected-entry": {
     "people": 30,
@@ -66,10 +66,10 @@
       "insufficientData": {
         "inconsistent-records": 13
       },
-      "meanAbsoluteErrorDays": 3.706,
+      "meanAbsoluteErrorDays": 3.412,
       "medianAbsoluteErrorDays": 3.0,
-      "withinTwoDays": 0.353,
-      "meanSignedErrorDays": 1.471
+      "withinTwoDays": 0.412,
+      "meanSignedErrorDays": 1.059
     }
   }
 }

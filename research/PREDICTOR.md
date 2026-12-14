@@ -108,7 +108,8 @@ When there isn't enough to go on, it returns this instead:
 2. **Summarize the history** (`summarize` → `CycleHistory`).
    - A cycle length is the number of days between consecutive start dates.
    - Lengths outside **15–90 days** are left out as probable missed or mistaken entries, and the result says how many were dropped.
-   - "Recent" means the last **6** valid cycles.
+   - Gaps that look like **missed logs** are also left out (`looks_like_missed_log`, see [below](#missed-logs-and-personal-ranges)).
+   - "Recent" means the last **6** valid cycles. The last **12** are used to measure longer-term variability.
 3. **Minimum history.** At least **2** valid cycles are needed (3 logged periods). Otherwise the result is `too-few-cycles`, or `ongoing-only` if the only record is a period still in progress.
 4. **Features** (`FEATURES`). The history is turned into named numbers, such as the last cycle, the recent mean and the recent spread.
 5. **Estimate** (`LinearEstimator`). Cycle length = intercept + Σ weight × feature, rounded to whole days with halves rounding up (the same as `Math.round`), and kept between 15 and 90 days.
@@ -119,9 +120,43 @@ When there isn't enough to go on, it returns this instead:
      - It is adjusted slightly so very small groups don't give extreme values (Laplace smoothing).
      - Levels: **high** ≥ 0.75, **medium** ≥ 0.55, otherwise **low**.
      - Groups with fewer than 30 examples fall back to the broader group, for example `1-2|high` falls back to `1-2|*`.
+   - **Variable histories get a personal range** (see [below](#missed-logs-and-personal-ranges)).
 7. **Overdue.** `overdue` is `true` when the estimated date is before `today`. The date is never moved forward without saying so, as `docs/PREDICTIONS.md` asks.
 
 Everything is calculated from the input and the model file: no clock, no network, no randomness. That's why it can run on the device and gives the same answer every time.
+
+## Missed logs and personal ranges
+
+Two rules use more of the period history than the formula does. Neither changes the estimated date for a regular history; they fix the two weak spots found with the synthetic dataset (see [`data/synthetic/README.md`](data/synthetic/README.md)).
+
+**Missed logs** (`looks_like_missed_log`). A gap is left out when it is about 2 or 3 of the person's usual cycles, meaning 1 or 2 periods were probably not logged. For each gap, compared with all the person's *other* valid cycles:
+
+- there must be at least **3** other cycles, and their spread must be **4 days or less**, so the history is steady enough to know what "usual" is;
+- `m` = the gap ÷ the median of the other cycles, rounded half up, must be **2 or more**;
+- the gap must be within **3 + m × spread** days of m × the median.
+
+Irregular histories never trigger it, so a genuine long cycle is kept. The result's basis says, for example, `1 likely missed log(s) left out`.
+
+**Personal ranges.** The person's spread is the larger of the last 6 cycles' spread and the last 12 cycles' spread. When it is **over 4 days**:
+
+- the calibration lookup uses the `high` variability group, so the confidence describes variable histories;
+- the range is at least **1.2 ×** the spread, rounded half up, on each side. The table alone is too narrow for very irregular people, because Kaggle has few of them.
+
+The basis then ends with `widened for variable cycles`.
+
+**Why rules rather than new model features.** Before adding these, every input the app already stores was tested as an extra feature on held-out Kaggle people: 12-cycle mean and spread, minimum, maximum, trend, average period length, flow totals, heavy-flow days and unusual bleeding. None improved the error by more than 0.006 days (the selection threshold is 0.05), so the formula is unchanged. Flow and spotting from daily logs are therefore not used. An "oracle" that knows each person's true average cycle only reaches 2.04 days against the model's 2.10, so little is left to gain from features built from the same dates.
+
+**Effect** (held-out Kaggle predictions, and the synthetic dataset):
+
+| Data | Mean error before → after | Truth inside range before → after |
+| --- | --- | --- |
+| Kaggle, all | 2.09 → 2.09 | 85% (±3.2) → 86% (±3.4) |
+| Kaggle, high variability | 3.55 → 3.55 | 80% (±4.8) → 88% (±6.4) |
+| Synthetic missed-log | 4.70 → **2.17** | 67% → **90%** |
+| Synthetic irregular | 8.65 → 8.65 | 38% → **78%** |
+| Synthetic regular | 0.97 → 0.97 | 97% → 97% |
+
+No real Kaggle cycle and no clean synthetic history is flagged as a missed log, and retraining gives the same weights and calibration table as before.
 
 ## How training works
 
@@ -197,6 +232,9 @@ All rules are constants at the top of `predictor.py`. Change them there and re-r
 | `CONFIDENCE_LEVELS` | 0.75 / 0.55 | Cut-offs for high / medium |
 | `MIN_CALIBRATION_ROWS` | 30 | Smaller groups fall back to a broader one |
 | `MIN_IMPROVEMENT_DAYS` | 0.05 | How much the weighted model must beat the median by to be selected |
+| `MISSED_LOG_MIN_OTHER_CYCLES`, `MISSED_LOG_MAX_SPREAD_DAYS`, `MISSED_LOG_TOLERANCE_DAYS` | 3, 4, 3 | When a gap counts as a missed log |
+| `LONG_WINDOW_CYCLES` | 12 | Cycles used for longer-term variability |
+| `VARIABLE_SPREAD_DAYS`, `PERSONAL_RANGE_FACTOR` | 4, 1.2 | When a range is personal, and how wide |
 | `FOLDS`, `PERMUTATION_REPEATS`, `SEED` | 5, 10, 42 | Evaluation settings. The fixed seed makes results repeatable. |
 
 ## Adding a new input
@@ -228,5 +266,6 @@ The engine needs only the `estimators[selectedMethod]` and `calibration` section
 | `summarize`, `FEATURES` | Plain array maths. Use the sample standard deviation (divide by n − 1). |
 | `round_days` | `Math.min(90, Math.max(15, Math.round(x)))` |
 | `lookup_calibration` | Look up `${historyBand}\|${spreadBand}`, then `${historyBand}\|*`, then `*\|*` |
+| `looks_like_missed_log`, `personal_spread` | Ported in `predictNextPeriod.ts`. Python's `round()` rounds halves to even, so `round_half_up` is used to match `Math.round`. |
 
 Date maths should use whole calendar days on `YYYY-MM-DD` strings, never timestamps, so a day can't be gained or lost around midnight or daylight saving changes.
